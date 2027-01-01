@@ -15,6 +15,8 @@
       <a href="index.html" class="back"><span aria-hidden="true">←</span> <span>3D city atlas</span></a>
       <div class="brand"><span class="brand-mark" aria-hidden="true">J</span><span>Jarvis Tech City</span></div>
       <div class="bar-actions">
+        <button class="quiet" id="vr" hidden>Enter VR</button>
+        <button class="quiet" id="mute">Mute</button>
         <button class="quiet" id="camera-toggle" type="button" aria-label="Toggle camera view">Camera</button>
         <button class="quiet" id="open-directory" type="button">Places</button>
         <button class="quiet jobs-button" id="open-jobs" type="button">Jobs</button>
@@ -23,7 +25,7 @@
     <div class="zone panel">
       <div class="kicker"><span class="pip"></span><span id="mode">CYCLING</span> <span class="split">/</span> <span id="city-time">17:45</span></div>
       <h1 id="location">Jarvis Tower</h1>
-      <p id="location-detail">Harbour Avenue</p>
+      <p id="world-info"></p><button id="terminal" class="quiet" hidden>Level 32 dispatch</button><p id="location-detail">Harbour Avenue</p>
     </div>
     <section class="job-panel panel" id="job-panel" aria-labelledby="job-name" hidden>
       <div class="kicker" id="job-status">COURIER JOB</div>
@@ -81,6 +83,8 @@
       <div class="job-list" id="job-list"></div>
     </section>
   </dialog>
+  <dialog id="office"></dialog>
+  <script src="world.js"></script>
   <script src="city-layout.js"></script>
   <script src="ride.js" defer></script>
 </body>

@@ -193,6 +193,12 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
 .after-hours-link{display:inline-flex;align-items:center;gap:9px;flex:none;border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:var(--panel);color:var(--mint);font-size:12px;font-weight:700;text-decoration:none}
 .after-hours-link:hover{border-color:var(--mint)}
 @media(max-width:700px){.intro{align-items:flex-start;flex-direction:column;gap:8px}.after-hours-link{padding:5px 8px;font-size:11px}}
+#office{width:min(435px,94vw);border:1px solid #547886;border-radius:14px;background:#102331;color:#eff7fc;padding:20px}
+#office::backdrop{background:#021621ad}
+#office p{font-size:13px;line-height:1.6;color:#b7cdd7;margin:12px 0}
+#office button,#office select{display:block;width:100%;margin-top:7px;border-radius:7px;border:1px solid #38596b;background:#1b3746;padding:9px;text-align:left;font-size:13px;color:#eefaff}
+#office button:hover{border-color:#75e5c9}
+#office button:disabled{opacity:.48}
 </style>
 </head>
 <body>
@@ -239,6 +245,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
         <output id="clock" class="city-clock" aria-label="City time">08:15</output>
         <span id="day-label" class="day-label">Day 1 · Morning</span>
         <button id="theme-toggle" type="button" aria-pressed="true">Night Mode</button>
+        <button id="mute" type="button">Mute</button>
         <button id="reset-city" type="button">Reset city</button>
       </div>
       <div class="play-hud" id="play-hud" hidden>
@@ -275,6 +282,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
       <section class="card details" id="district-inspector" aria-labelledby="detail-title" hidden>
         <div class="detail-top"><span class="detail-icon" id="detail-icon"></span><span class="mini" id="detail-tag">District 01</span></div>
         <div aria-live="polite"><h3 id="detail-title">Jarvis Tower</h3><p id="detail-copy"></p></div>
+        <button class="locate" id="terminal" type="button">Level 32 dispatch</button>
         <button class="locate" id="locate" type="button">Focus on map <span data-icon="arrow"></span></button>
       </section>
       <section class="card details" id="citizen-inspector" aria-labelledby="citizen-name">
@@ -302,6 +310,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
   </div>
   <footer class="footer"><span>JARVIS TECH CITY ATLAS</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
 </main>
+<dialog id="office"></dialog>
 <script>
 const icons = {
   city:'<path d="M3 21V10l6-3v14m0 0V4l7-2v19m0 0v-9l5 3v6H3m9-14h1m-1 4h1m-1 4h1"/>',
@@ -363,6 +372,7 @@ districts.forEach(district => {
 
 function select(district,show=false) {
   selected = district;
+  $("terminal").hidden=district.id!=="tower";
   if(show && mode==="atlas") setDirectory("districts");
   for (const entry of districts) {
     const pressed = String(entry === district);
@@ -597,7 +607,7 @@ const districtById = Object.fromEntries(districts.map(district=>[district.id,dis
 const peopleById = Object.fromEntries(PEOPLE.map(person=>[person.id,person]));
 const districtName = id=>districtById[id].name;
 const NEEDS = ["energy","focus","social"];
-const SAVE_KEY = "jarvis-living-city-v1";
+const SAVE_KEY = "jtc_world_state_v1";
 const FIRST_MINUTE = 8*60+15;
 const MINUTES_PER_SECOND = 4;
 const bounds = (value,min,max)=>Math.max(min,Math.min(max,value));
@@ -670,15 +680,15 @@ function freshCity(){
       decisionIn:6+index*.68,trip:null,resting:false,memories:[],chat:null})),
     pairs:{},recentLines:[],credits:0,visits:[]};
 }
-function loadCity(){
+function loadCity(parsed){
   const fresh=freshCity();
   try {
-    const parsed=JSON.parse(localStorage.getItem(SAVE_KEY));
+
     const validId=id=>Object.hasOwn(districtById,id);
     const validNumber=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
     const validMemory=memory=>memory && validNumber(memory.at,0,1e9) && typeof memory.text==="string" && memory.text.length<=400;
     const validTrip=trip=>trip===null||(trip&&validId(trip.to)&&validNumber(trip.left,0,20)&&validNumber(trip.duration,.1,20)&&trip.left<=trip.duration);
-    if(parsed?.version!==1 || !validNumber(parsed.elapsed,0,1e8) || !Array.isArray(parsed.citizens) ||
+    if(parsed?.version!==1 || !validNumber(parsed.elapsed,-FIRST_MINUTE/MINUTES_PER_SECOND,1e8) || !Array.isArray(parsed.citizens) ||
       parsed.citizens.length!==PEOPLE.length || !parsed.pairs || Array.isArray(parsed.pairs) || typeof parsed.pairs!=="object" ||
       !parsed.citizens.every((citizen,index)=>citizen?.id===PEOPLE[index].id&&validId(citizen.district)&&
         NEEDS.every(key=>validNumber(citizen.needs?.[key],0,100))&&validNumber(citizen.decisionIn,0,11)&&validTrip(citizen.trip)&&
@@ -687,7 +697,7 @@ function loadCity(){
     for(let i=0;i<PEOPLE.length;i++){
       for(let j=i+1;j<PEOPLE.length;j++){
         const key=pairKey(PEOPLE[i].id,PEOPLE[j].id), pair=parsed.pairs[key];
-        if(pair&&validNumber(pair.affinity,-100,100)&&validId(pair.lastDistrict)&&validNumber(pair.lastAt,0,1e8)){
+        if(pair&&validNumber(pair.affinity,-100,100)&&validId(pair.lastDistrict)&&validNumber(pair.lastAt,-FIRST_MINUTE/MINUTES_PER_SECOND,1e8)){
           pairs[key]={affinity:pair.affinity,lastDistrict:pair.lastDistrict,lastAt:pair.lastAt,together:!!pair.together};
         }
       }
@@ -701,15 +711,253 @@ function loadCity(){
     return fresh;
   }
 }
-let city=loadCity();
-function saveCity(){
-  try {localStorage.setItem(SAVE_KEY,JSON.stringify(city));} catch {}
+const fleet=[
+  {name:"Metro Bike",color:"#80ead4",maxSpeed:2.8,acceleration:4.8,turnRate:5.7},
+  {name:"Harbour Roadster",color:"#ff907e",maxSpeed:3.65,acceleration:3.1,turnRate:2.45},
+  {name:"Courier Van",color:"#ffbf76",maxSpeed:2.35,acceleration:2.2,turnRate:2.8},
+  {name:"Grid Utility Pod",color:"#a9db75",maxSpeed:2.08,acceleration:3.6,turnRate:4.5},
+  {name:"Patrol Interceptor",color:"#94ddff",maxSpeed:3.85,acceleration:4,turnRate:3.6}
+];
+const routes=[
+  {name:"Night freight",stops:["waves","code","tower"],pay:150},
+  {name:"Quiet circuit",stops:["chip","leaf","waves"],pay:180},
+  {name:"Five keys",stops:["tower","chip","code","leaf","waves"],pay:280}
+];
+const districtMap=value=>Object.fromEntries(districts.map(d=>[d.id,value]));
+function newSyndicate(){
+  return {rank:"Runner",influence:0,turfControlByDistrict:districtMap(0),activeContract:null,takenVehiclesCount:0};
 }
-addEventListener("pagehide",saveCity);
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden) saveCity();
+function rankFor(n){
+  return n>=100?"City Boss":n>=55?"District Lead":n>=20?"Fixer":"Runner";
+}
+function readSave(key){
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+}
+function hydrate(raw){
+  const data=loadCity(raw);
+  if(raw?.version===1&&Number.isSafeInteger(raw.credits)&&raw.credits>=0) data.credits=raw.credits;
+  if(raw?.visitedDistricts) data.visits=districts.filter(d=>raw.visitedDistricts[d.id]===true).map(d=>d.id);
+  const group=newSyndicate();
+  const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  if(raw?.version===1&&Number.isInteger(raw.clockMinutes)&&raw.clockMinutes>=0&&raw.clockMinutes<1440&&Number.isInteger(raw.day)&&raw.day>=1){
+    const total=(raw.day-1)*1440+raw.clockMinutes;
+    if(timeAt(data.elapsed).total!==total) data.elapsed=(total-FIRST_MINUTE)/MINUTES_PER_SECOND;
+  }
+  const saved=raw?.syndicate;
+  group.influence=safe(saved?.influence);
+  group.rank=rankFor(group.influence);
+  group.takenVehiclesCount=safe(saved?.takenVehiclesCount);
+  for(const d of districts) group.turfControlByDistrict[d.id]=Math.min(100,safe(saved?.turfControlByDistrict?.[d.id]));
+  const contract=saved?.activeContract;
+  if(contract&&Array.isArray(contract.stops)&&contract.stops.length<=5&&contract.stops.every(id=>Object.hasOwn(districtById,id))&&
+    Number.isInteger(contract.index)&&contract.index>=0&&contract.index<contract.stops.length&&typeof contract.name==="string"&&safe(contract.pay)){
+    group.activeContract=contract;
+  }
+  const records=Object.fromEntries(Object.entries(raw?.bestTimes??{}).filter(([,v])=>safe(v)));
+  return Object.assign(data,{syndicate:group,bestTimes:records,heat:Math.min(3,safe(raw?.heat)),muted:!!raw?.muted});
+}
+function initialWorld(){
+  const current=readSave(SAVE_KEY);
+  if(current?.version===1) return hydrate(current);
+  const legacy=readSave("jarvis-after-hours-1");
+  const data=hydrate({...readSave("jarvis-living-city-v1"),bestTimes:legacy?.bestTimes});
+  if(Number.isSafeInteger(legacy?.credits)&&legacy.credits>0) data.credits+=legacy.credits;
+  return data;
+}
+let city=initialWorld();
+function updateClock(){
+  const total=FIRST_MINUTE+Math.floor(city.elapsed*MINUTES_PER_SECOND);
+  city.day=Math.floor(total/1440)+1;
+  city.clockMinutes=total%1440;
+}
+let lastSnapshot=null;
+let resetPending=false;
+function saveCity(){
+  if(resetPending) return;
+  // A background tab may be closing before its queued storage event runs.
+  if(lastSnapshot){
+    const remote=readSave(SAVE_KEY);
+    if(!remote){resetPending=true;return;}
+    if(JSON.stringify(remote)!==lastSnapshot){
+      const previous=JSON.parse(lastSnapshot);
+      const latest=hydrate(remote);
+      city.credits=Math.max(0,latest.credits+city.credits-previous.credits);
+      for(const key of ["syndicate","heat","muted","theme","rate"]){
+        if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
+      }
+      city.visits=[...new Set([...city.visits,...latest.visits])];
+      for(const [route,seconds] of Object.entries(latest.bestTimes)){
+        city.bestTimes[route]=Math.min(city.bestTimes[route]??Infinity,seconds);
+      }
+      if(latest.elapsed>city.elapsed){
+        city.elapsed=latest.elapsed;
+        city.citizens=latest.citizens;
+        city.pairs=latest.pairs;
+        city.recentLines=latest.recentLines;
+      }
+    }
+  }
+  updateClock();
+  city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
+  for(const c of city.citizens){
+    c.relationships=Object.fromEntries(PEOPLE.filter(p=>p.id!==c.id).map(p=>[p.id,city.pairs[pairKey(p.id,c.id)]?.affinity??0]));
+  }
+  try{
+    const encoded=JSON.stringify(city);
+    if(encoded!==lastSnapshot){
+      localStorage.setItem(SAVE_KEY,encoded);
+      lastSnapshot=encoded;
+    }
+  }catch{}
+}
+function resetWorld(){
+  city=hydrate(null);
+  lastSnapshot=null;
+  resetPending=true;
+  try{
+    for(const key of ["jarvis-living-city-v1","jarvis-after-hours-1",SAVE_KEY]) localStorage.removeItem(key);
+  }catch{}
+  sound.update();
+}
+addEventListener("storage",event=>{
+  if(event.key!==SAVE_KEY&&event.key!==null) return;
+  const raw=readSave(SAVE_KEY);
+  resetPending=!raw;
+  lastSnapshot=raw?JSON.stringify(raw):null;
+  city=hydrate(raw);
+  sound.update();
+  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw}}));
 });
+addEventListener("pagehide",saveCity);
+document.addEventListener("visibilitychange",()=>{if(document.hidden) saveCity();});
+for(const event of ["pointerdown","keydown"]) addEventListener(event,()=>{resetPending=false;},{capture:true});
+saveCity();
 
+const sound=(()=>{
+  let context,master,siren;
+  function unlock(){
+    if(!window.AudioContext) return;
+    if(!context){
+      context=new AudioContext();
+      master=context.createGain();
+      master.connect(context.destination);
+      master.gain.value=city.muted?0:.35;
+    }
+    if(context.state==="suspended") context.resume().catch(()=>{});
+  }
+  for(const event of ["pointerdown","keydown"]) addEventListener(event,unlock,{capture:true});
+  function tone(frequency,duration,type="sine",delay=0,end=frequency,cutoff=0){
+    if(!context||city.muted) return;
+    const start=context.currentTime+delay,osc=context.createOscillator(),gain=context.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(frequency,start);
+    osc.frequency.exponentialRampToValueAtTime(end,start+duration);
+    gain.gain.setValueAtTime(.001,start);
+    gain.gain.linearRampToValueAtTime(.15,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+    if(cutoff){
+      const filter=context.createBiquadFilter();
+      filter.type="lowpass";filter.frequency.value=cutoff;
+      osc.connect(filter).connect(gain);
+    }else osc.connect(gain);
+    gain.connect(master);osc.start(start);osc.stop(start+duration);
+  }
+  function patrol(distance){
+    if(!context) return;
+    if(!city.heat||!Number.isFinite(distance)||document.hidden){
+      if(siren){siren.osc.stop();siren.lfo.stop();siren=null;}
+      return;
+    }
+    if(!siren){
+      const osc=context.createOscillator(),lfo=context.createOscillator();
+      const sweep=context.createGain(),gain=context.createGain();
+      osc.type="triangle";osc.frequency.value=750;lfo.frequency.value=.96;sweep.gain.value=130;
+      lfo.connect(sweep).connect(osc.frequency);
+      gain.gain.value=0;osc.connect(gain).connect(master);
+      osc.start();lfo.start();siren={osc,lfo,gain};
+    }
+    siren.gain.gain.setTargetAtTime(.075/(1+distance),context.currentTime,.09);
+  }
+  function update(){
+    if(master) master.gain.value=city.muted?0:.35;
+    document.getElementById("mute").textContent=city.muted?"Unmute":"Mute";
+    if(!city.heat) patrol(Infinity);
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden) patrol(Infinity);});
+  document.getElementById("mute").onclick=()=>{city.muted=!city.muted;update();saveCity();};
+  return {update,patrol,horn(){tone(340,.22,"sawtooth",0,340,930);tone(425,.22,"triangle",0,425,930);},
+    mount(){tone(90,.23,"triangle",0,180);},lift(){tone(659.25,.86);},
+    pickup(){tone(523.25,.26);tone(783.99,.38,"sine",.14);}};
+})();
+sound.update();
+
+function contractStop(){
+  const contract=city.syndicate.activeContract;
+  return contract?.stops[contract.index];
+}
+function contractText(){
+  const run=city.syndicate.activeContract;
+  return run?run.name+" · "+(run.index+1)+"/"+run.stops.length+" · "+districtName(contractStop()):"";
+}
+function deliver(id,van){
+  if(id!==contractStop()) return;
+  const group=city.syndicate,run=group.activeContract;
+  group.turfControlByDistrict[id]=Math.min(100,group.turfControlByDistrict[id]+10);
+  group.influence+=10;
+  group.rank=rankFor(group.influence);
+  run.index++;
+  let result="Parcel collected";
+  if(run.index===run.stops.length){
+    const pay=Math.round(run.pay*(van?1.25:1));
+    city.credits+=pay;
+    group.activeContract=null;
+    result="Dispatch complete · +$"+pay;
+  }
+  sound.pickup();saveCity();
+  return result;
+}
+function installTerminal(dialog,onDispatch){
+  const heading=document.createElement("h2"),status=document.createElement("p");
+  heading.textContent="Level 32 · Dispatch";
+  dialog.append(heading,status);
+  function button(label,action){
+    const el=document.createElement("button");
+    el.type="button";el.textContent=label;
+    el.onclick=()=>{action();saveCity();refresh();onDispatch();};
+    dialog.append(el);
+    return el;
+  }
+  const buttons=[];
+  for(const route of routes){
+    buttons.push(button(route.name+" · $"+route.pay+" · "+route.stops.map(districtName).join(" → "),()=>{
+      city.syndicate.activeContract={...route,index:0};
+      dialog.close();
+    }));
+  }
+  const select=document.createElement("select");
+  select.setAttribute("aria-label","Turf district");
+  for(const d of districts) select.add(new Option(d.name,d.id));
+  dialog.append(select);
+  buttons.push(button("Assign turf run · $45",()=>{
+    city.syndicate.activeContract={name:"Turf run",stops:[select.value],index:0,pay:45};
+    dialog.close();
+  }));
+  const cancel=button("Cancel dispatch",()=>{city.syndicate.activeContract=null;});
+  const cool=button("Clear heat · $25",()=>{
+    if(city.credits>=25&&city.heat){city.credits-=25;city.heat=0;sound.update();}
+  });
+  button("Close",()=>dialog.close());
+  function refresh(){
+    const group=city.syndicate;
+    status.textContent=[group.rank,group.influence+" influence","$"+city.credits,"Heat "+city.heat,group.takenVehiclesCount+" rides taken",
+      contractText(),districts.map(d=>d.name+" "+group.turfControlByDistrict[d.id]+"%").join(" · ")].filter(Boolean).join(" · ");
+    for(const el of buttons) el.disabled=!!group.activeContract;
+    cancel.hidden=!group.activeContract;
+    cool.disabled=!city.heat||city.credits<25;
+  }
+  addEventListener("worldchange",refresh);
+  return ()=>{refresh();dialog.showModal();};
+}
 function remember(citizen,text){
   citizen.memories.push({at:timeAt(city.elapsed).total,text});
   if(citizen.memories.length>15) citizen.memories.shift();
@@ -739,6 +987,7 @@ function citizenActivity(citizen,person){
   if(citizen.trip) return "walk";
   const hour=timeAt(city.elapsed).hour;
   if(citizen.district===person.home){
+    if(person.id==="kabir"&&hour>=22&&!citizen.resting) return "work";
     if(citizen.resting || hour<7 || hour>=21) return "rest";
     if(citizen.needs.focus>=32 && hour<18 && citizen.needs.energy>=39) return "work";
   }
@@ -746,13 +995,17 @@ function citizenActivity(citizen,person){
   return "solo";
 }
 function chooseDistrict(citizen,person){
-  const {hour}=timeAt(city.elapsed);
+  const hour=Math.floor(city.clockMinutes/60);
   const night=hour<6||hour>=22, workHours=hour>=8&&hour<18;
   const low=NEEDS.reduce((a,b)=>citizen.needs[b]<citizen.needs[a]?b:a);
   const candidates=districts.map(district=>{
     let score=Math.random()*13-(district.id!==citizen.district?7+distance(district,districtById[citizen.district])*.9:0);
     const home=district.id===person.home;
     const restorative=district.id==="leaf"||district.id==="waves";
+    if(home&&hour>=6&&hour<10) score+=42;
+    if(hour>=12&&hour<15&&district.id===["chip","code","leaf"][timeAt(city.elapsed).day%3]) score+=70;
+    if(hour>=17&&hour<20&&district.id==="waves") score+=85;
+    if(night&&person.id==="kabir"&&district.id==="waves") score+=60;
     if(home) score+=(workHours?26:night?56:12)+(100-citizen.needs.energy)*(low==="energy"?.92:.3);
     if(restorative && (!home || !workHours)) score+=(100-citizen.needs.focus)*(low==="focus"?1.12:.59)+(hour>=17&&hour<22?10:0);
     if(home && (citizen.resting||citizen.needs.energy<32)) score+=68;
@@ -767,6 +1020,7 @@ function chooseDistrict(citizen,person){
 }
 function peopleStep(dt){
   city.elapsed+=dt;
+  updateClock();
   const phase=timeAt(city.elapsed).phase;
   for(const citizen of city.citizens){
     const person=peopleById[citizen.id];
@@ -854,7 +1108,7 @@ function onRoad(progress){
   }
   return onRoad(0);
 }
-const vehicles = [
+const vehicles = [...fleet.slice(0,4),
   {name:"Shuttle",color:"#84b9f9",maxSpeed:2.12,acceleration:1.8,turnRate:2.7},
   {name:"Courier van",color:"#f7ad72",maxSpeed:2.55,acceleration:2.5,turnRate:3.1},
   {name:"Dock hauler",color:"#b0cb86",maxSpeed:1.85,acceleration:1.4,turnRate:2.15},
@@ -881,6 +1135,7 @@ const gigs = {
 const keys=new Set();
 const STEP=1/120;
 const play=newPlay();
+play.heat=city.heat;
 function newPlay(){
   const cars=Array.from({length:10},(_,index)=>{
     const progress=roadLength*(index+.5)/8;
@@ -916,9 +1171,10 @@ function notify(message){
   play.noticeUntil=play.elapsed+5;
 }
 function setHeat(reason){
-  if(play.elapsed-play.heatAt<1.45) return;
+  if(play.elapsed-play.heatAt<(play.vehicle?.type===fleet[3] ? 5 : 1.45)) return;
   play.heatAt=play.elapsed;
   play.heat=Math.min(3,play.heat+1);
+  city.heat=play.heat;
   play.hiddenFor=0;
   const nearby=closestGate(play.player);
   const text=reason+" near "+nearby.name+".";
@@ -926,6 +1182,11 @@ function setHeat(reason){
     if(distance(play.player,streetCitizen(citizen))<2.65) remember(citizen,text);
   }
   notify(text+" Heat "+play.heat+"/3.");
+  spawnPatrols();
+  saveCity();
+}
+function spawnPatrols(){
+  if(!play.heat) return;
   const count=play.heat===1?1:2;
   while(play.patrols.length<count){
     let nearest=0, best=Infinity;
@@ -934,7 +1195,7 @@ function setHeat(reason){
       if(gap<best){best=gap;nearest=i;}
     }
     const site=loop[(nearest+2+play.patrols.length*2)%loop.length];
-    play.patrols.push({x:site[0],y:site[1],heading:0,type:{color:"#94ddff"}});
+    play.patrols.push({x:site[0],y:site[1],heading:0,type:fleet[4],traffic:true,patrol:true});
   }
   saveCity();
 }
@@ -947,12 +1208,14 @@ function lineClear(a,b){
   return true;
 }
 function clearHeat(){
-  play.heat=0;
+  play.heat=city.heat=0;
+  sound.patrol(Infinity);
   play.patrols.length=0;
   play.hiddenFor=play.caughtFor=0;
 }
 function patrolStep(dt){
   if(!play.heat) return;
+  spawnPatrols();
   let spotted=false, pinned=false;
   for(const unit of play.patrols){
     const gap=distance(unit,play.player);
@@ -961,7 +1224,7 @@ function patrolStep(dt){
     const target=gap<4||lineClear(unit,play.player)?play.player:gates[closestGate(play.player).id];
     unit.heading=Math.atan2(target.y-unit.y,target.x-unit.x);
     if(gap>.22){
-      const speed=(1.28+play.heat*.22)*dt;
+      const speed=(1.45+play.heat*.34)*dt;
       Object.assign(unit,freePosition(unit.x+Math.cos(unit.heading)*speed,unit.y+Math.sin(unit.heading)*speed));
     }
   }
@@ -981,7 +1244,7 @@ function patrolStep(dt){
   }
 }
 function nearestCar(){
-  return play.cars.filter(car=>!car.taken&&distance(play.player,car)<.62)
+  return [...play.cars,...play.patrols].filter(car=>!car.taken&&distance(play.player,car)<.62)
     .sort((a,b)=>distance(play.player,a)-distance(play.player,b))[0];
 }
 function leaveVehicle(){
@@ -998,9 +1261,11 @@ function gigCheckpoint(){
 }
 function advanceGig(){
   if(!play.gig) return;
+  sound.pickup();
   play.gig.index++;
   if(play.gig.index===play.gig.spec.stops.length){
-    const {name,pay}=play.gig.spec;
+    const {name}=play.gig.spec;
+    const pay=Math.round(play.gig.spec.pay*(play.vehicle?.type===fleet[2]&&name==="Fast cargo run"?1.25:1));
     city.credits+=pay;
     play.gig=null;
     notify(name+" complete · +$"+pay);
@@ -1025,8 +1290,16 @@ function streetInteract(){
   if(car.traffic){
     play.drivers.push({x:car.x+.16,y:car.y+.14,heading:0,
       target:gates[districts.filter(district=>district.id!==closestGate(car).id).sort((a,b)=>distance(car,gates[b.id])-distance(car,gates[a.id]))[0].id]});
+    city.syndicate.takenVehiclesCount++;
+    play.heatAt=-10;
     setHeat("Saw someone take a "+car.type.name.toLowerCase());
   }
+  if(car.patrol){
+    play.patrols.splice(play.patrols.indexOf(car),1);
+    car.patrol=false;
+    play.cars.push(car);
+  }
+  sound.mount();
   car.traffic=false;
   play.vehicle=car;
   car.taken=true;
@@ -1042,7 +1315,8 @@ function streetCitizen(citizen){
 function streetPulse(){
   if(mode!=="play"||!running) return;
   if(play.vehicle){
-    if(play.elapsed-play.hornAt<.85) return;
+    if(play.elapsed-play.hornAt<(play.vehicle.type===fleet[3] ? .15 : .85)) return;
+    sound.horn();
     play.hornAt=play.elapsed;
     for(const citizen of [...city.citizens,...play.drivers]){
       const position=citizen.id?streetCitizen(citizen):citizen;
@@ -1109,7 +1383,7 @@ function streetStep(dt){
   movePlayer(dt);
   for(const car of play.cars){
     if(car.traffic){
-      car.progress+=dt*car.type.maxSpeed*.43;
+      car.progress+=dt*car.type.maxSpeed*(timeAt(city.elapsed).phase==="Overnight" ? .26 : .43);
       Object.assign(car,onRoad(car.progress));
     }
   }
@@ -1120,6 +1394,7 @@ function streetStep(dt){
   }
   play.drivers=play.drivers.filter(driver=>distance(driver,driver.target)>.21);
   const zone=currentGate();
+  if(zone&&contractStop()===zone.id) notify(deliver(zone.id,play.vehicle?.type===fleet[2]));
   if(zone && !city.visits.includes(zone.id)){
     city.visits.push(zone.id);
     notify("Visited "+zone.name+".");
@@ -1129,7 +1404,7 @@ function streetStep(dt){
   const bump=!!play.vehicle&&play.speed>1.15&&
     (city.citizens.some(citizen=>distance(play.player,streetCitizen(citizen))<.28)||
       play.drivers.some(driver=>distance(play.player,driver)<.27));
-  if(bump&&!play.bumpContact) setHeat("Saw a driver bump a pedestrian");
+  if(bump&&!play.bumpContact&&play.vehicle.type!==fleet[3]) setHeat("Saw a driver bump a pedestrian");
   play.bumpContact=bump;
   if(zone&&play.checkpoint!==zone.id&&play.vehicle&&play.speed>2.25){
     setHeat("Saw a driver speed through the checkpoint");
@@ -1358,7 +1633,7 @@ function refreshPlay(){
   const near=nearestCar();
   setText($("interact"),roof?"Use lift":play.vehicle?"Exit "+play.vehicle.type.name:near?"Enter "+near.type.name:"Enter / Exit");
   $("interact").disabled=!running||!roof&&!near&&!play.vehicle;
-  setText($("play-notice"),play.elapsed<play.noticeUntil?play.notice:"");
+  setText($("play-notice"),[contractText(),play.elapsed<play.noticeUntil?play.notice:""].filter(Boolean).join(" · "));
 }
 function refreshInterface(){
   const time=timeAt(city.elapsed);
@@ -1399,7 +1674,9 @@ function disc(x,y,radius,fill,stroke){
   if(stroke){gameCtx.strokeStyle=stroke;gameCtx.lineWidth=1.5;gameCtx.stroke();}
 }
 function carShape(car){
-  const halfLength=car.type.name==="Dock hauler"?.34:.27, halfWide=.145;
+  const bike=car.type===fleet[0], pod=car.type===fleet[3];
+  const halfLength=car.type.name==="Dock hauler" ? .34 : pod ? .19 : .27;
+  const halfWide=bike ? .066 : pod ? .11 : .145;
   const local=(x,y,z)=>point(car.x+x*Math.cos(car.heading)-y*Math.sin(car.heading),car.y+x*Math.sin(car.heading)+y*Math.cos(car.heading),z);
   const corners = z=>[local(-halfLength,-halfWide,z),local(halfLength,-halfWide,z),local(halfLength,halfWide,z),local(-halfLength,halfWide,z)];
   const top=corners(.23), bottom=corners(.045);
@@ -1408,6 +1685,9 @@ function carShape(car){
   shape([top[2],top[3],bottom[3],bottom[2]],"#243a48","#0c1724");
   shape(top,car.type.color,"#172633",.8);
   shape([local(-.08,-.11,.25),local(.08,-.11,.25),local(.08,.11,.25),local(-.08,.11,.25)],"#253750",null);
+  if(bike){
+    for(const side of [-1,1]) disc(...local(side*.22,0,.09),3.4,"#0d1825","#97b0c6");
+  }
   const [x,y]=local(halfLength,-.075,.21);
   disc(x,y,1.3,"#fff0c7");
 }
@@ -1425,6 +1705,13 @@ function drawStreet(){
   for(const unit of play.patrols){
     const [x,y]=point(unit.x,unit.y,.27);
     disc(x,y,2.9,Math.floor(play.elapsed*9)%2?"#fb6590":"#82dbff");
+  }
+  const target=contractStop();
+  if(target){
+    const gate=gates[target];
+    const [gx,gy]=point(gate.x,gate.y,.05);
+    disc(gx,gy,11+Math.sin(play.elapsed*5),null,"#ffcf83");
+    disc(gx,gy,5,"#ffcf83");
   }
   const stop=gigCheckpoint();
   if(stop){
@@ -1469,9 +1756,9 @@ for(const rate of [1,3]){
 }
 $("theme-toggle").addEventListener("click",()=>{setTheme(city.theme==="night"?"light":"night");saveCity();});
 $("reset-city").addEventListener("click",()=>{
-  if(!confirm("Reset citizen memories, relationships, district visits, and credits?")) return;
+  if(!confirm("Reset citizens, visits, credits, syndicate progress, heat, and courier records in both modes?")) return;
   const {theme,rate}=city;
-  city=freshCity();
+  resetWorld();
   setTheme(theme);
   setRate(rate);
   resetPlay();
@@ -1484,7 +1771,7 @@ $("gig-button").addEventListener("click",toggleGig);
 $("touch-honk").addEventListener("click",streetPulse);
 const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ShiftLeft","ShiftRight"]);
 addEventListener("keydown",event=>{
-  if(mode!=="play"||!running||event.altKey||event.ctrlKey||event.metaKey) return;
+  if($("office").open||mode!=="play"||!running||event.altKey||event.ctrlKey||event.metaKey) return;
   if(moveKeys.has(event.code)){
     event.preventDefault();
     keys.add(event.code);
@@ -1509,7 +1796,7 @@ for(const button of document.querySelectorAll("[data-key]")){
 function animate(now){
   const dt=lastStep===undefined?0:Math.min(.05,(now-lastStep)/1000);
   lastStep=now;
-  if(running){
+  if(running&&!$("office").open){
     debt+=dt;
     while(debt>=STEP){
       peopleStep(STEP*city.rate);
@@ -1524,6 +1811,7 @@ function animate(now){
   projectCitizens();
   if(now-interfaceAt>=210){
     refreshInterface();
+    sound.patrol(mode==="play"&&running?Math.min(...play.patrols.map(unit=>distance(unit,play.player))):Infinity);
     interfaceAt=now;
   }
   if(now-savedAt>=2400){
@@ -1532,6 +1820,19 @@ function animate(now){
   }
   requestAnimationFrame(animate);
 }
+$("terminal").onclick=installTerminal($("office"),()=>{
+  if(!city.heat) clearHeat();
+  if(city.syndicate.activeContract&&!$("office").open) setMode("play");
+  refreshInterface();
+});
+addEventListener("worldchange",event=>{
+  if(event.detail.reset) resetPlay();
+  if(!city.heat) clearHeat();
+  play.heat=city.heat;
+  setTheme(city.theme);
+  setRate(city.rate);
+  refreshInterface();
+});
 setTheme(city.theme);
 setRate(city.rate);
 setDirectory(location.hash==="#districts"?"districts":"citizens");

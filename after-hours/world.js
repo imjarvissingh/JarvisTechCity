@@ -1,0 +1,497 @@
+// Shared with the standalone atlas. The atlas embeds this source for offline use.
+function createWorld(districts,distance){
+const PEOPLE = [
+  {id:"aarav",name:"Aarav",role:"Systems Architect",home:"tower",start:"tower",needs:[80,68,47]},
+  {id:"meera",name:"Meera",role:"Model Alignment Researcher",home:"chip",start:"chip",needs:[73,76,60]},
+  {id:"rohan",name:"Rohan",role:"Distributed Backend Engineer",home:"code",start:"chip",needs:[70,61,64]},
+  {id:"ananya",name:"Ananya",role:"Microgrid Energy Engineer",home:"leaf",start:"leaf",needs:[84,54,57]},
+  {id:"kabir",name:"Kabir",role:"Autonomous Port Logistics Lead",home:"waves",start:"waves",needs:[68,73,42]}
+];
+const districtById = Object.fromEntries(districts.map(district=>[district.id,district]));
+const peopleById = Object.fromEntries(PEOPLE.map(person=>[person.id,person]));
+const districtName = id=>districtById[id].name;
+const NEEDS = ["energy","focus","social"];
+const SAVE_KEY = "jtc_world_state_v1";
+const FIRST_MINUTE = 8*60+15;
+const MINUTES_PER_SECOND = 4;
+const bounds = (value,min,max)=>Math.max(min,Math.min(max,value));
+const mix = (a,b,t)=>a+(b-a)*t;
+const ease = t=>t*t*(3-2*t);
+const formatNumber = new Intl.NumberFormat("en-US");
+
+const DISTRICT_LINES = {
+  "Jarvis Tower": {
+    solo: ["Checking citywide traffic telemetry from the upper deck.","Reviewing today's infrastructure handoffs at Jarvis Tower.","Watching the harbour lights settle across the skyline."],
+    work: ["Syncing routing tables across all five districts.","Mapping peak-hour bottlenecks before the next rush."]
+  },
+  "AI Labs": {
+    solo: ["Auditing evaluation logs in the quiet wing.","Comparing overnight safety benchmarks at AI Labs.","Sketching edge-case test scenarios on the glass wall."],
+    work: ["Trimming false positives from the latest test suite.","Documenting reproducible failure notes for the team."]
+  },
+  "Dev District": {
+    solo: ["Tracing a latency spike near the east gateway.","Grabbing filter coffee between deployment checks.","Cleaning up stale queues across the local cluster."],
+    work: ["Verifying rollback scripts before low-traffic hours.","Pairing service logs against morning request bursts."]
+  },
+  "Green Grid": {
+    solo: ["Taking ten quiet minutes beside the solar canopy.","Checking battery storage balance after cloud cover.","Walking the shaded walkway to reset focus."],
+    work: ["Smoothing feeder load between the tower and docks.","Logging inverter efficiency for the evening cycle."]
+  },
+  "Innovation Docks": {
+    solo: ["Watching autonomous barges clear the outer pier.","Catching the waterfront breeze to clear my head.","Checking crane timing along Innovation Docks."],
+    work: ["Testing dockside beacon handoffs in light fog.","Balancing cargo staging lanes for the night shift."]
+  }
+};
+const ENCOUNTER_TEMPLATES = {
+  stranger:[
+    "{a} and {b} traded quick notes outside {district}.",
+    "{a} asked {b} how things were holding up at {homeB}."
+  ],
+  coworker:[
+    "{a} and {b} compared shift timelines at {district}.",
+    "{a} flagged a bottleneck to {b}; they remembered meeting at {lastDistrict}."
+  ],
+  friend:[
+    "{a} laughed with {b} over tea at {district}, recalling {lastDistrict}.",
+    "{a} caught up with {b} at {district} before heading back toward {homeA}."
+  ]
+};
+const timeLines = {
+  Morning:["They talked over the morning handoff.","They compared plans for the first shift.","They made time before the morning rush."],
+  Afternoon:["They exchanged ideas during an afternoon break.","They checked who was on the afternoon shift.","They took a minute between afternoon tasks."],
+  Evening:["They wrapped up notes for the evening shift.","They compared plans for the trip home.","They paused at the end of the workday."],
+  Overnight:["They kept the conversation quiet during the night shift.","They checked what could wait until morning.","They talked while the streets were quiet."]
+};
+const relationshipLines = {
+  stranger:["","They introduced themselves.","They learned a little about each other's work."],
+  coworker:["","They agreed to share an update after the next handoff.","They followed up on a loose end from an earlier shift."],
+  friend:["","They made plans to meet again.","They exchanged a familiar joke."]
+};
+
+function timeAt(elapsed){
+  const total=FIRST_MINUTE+Math.floor(elapsed*MINUTES_PER_SECOND);
+  const minutes=total%1440, hour=Math.floor(minutes/60);
+  return {total,day:Math.floor(total/1440)+1,hour,clock:String(hour).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0"),
+    phase:hour<6?"Overnight":hour<12?"Morning":hour<17?"Afternoon":hour<22?"Evening":"Overnight"};
+}
+function tierFor(affinity){return affinity>=45?"friend":affinity>=15?"coworker":"stranger";}
+function pairKey(a,b){return [a,b].sort().join(":");}
+function currentDistrict(citizen){return citizen.trip?null:citizen.district;}
+function needValues(values){return Object.fromEntries(NEEDS.map((key,index)=>[key,values[index]]));}
+
+function freshCity(){
+  return {version:1,elapsed:0,theme:"night",rate:1,
+    citizens:PEOPLE.map((person,index)=>({id:person.id,district:person.start,needs:needValues(person.needs),
+      decisionIn:6+index*.68,trip:null,resting:false,memories:[],chat:null})),
+    pairs:{},recentLines:[],credits:0,visits:[]};
+}
+function loadCity(parsed){
+  const fresh=freshCity();
+  try {
+
+    const validId=id=>Object.hasOwn(districtById,id);
+    const validNumber=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
+    const validMemory=memory=>memory && validNumber(memory.at,0,1e9) && typeof memory.text==="string" && memory.text.length<=400;
+    const validTrip=trip=>trip===null||(trip&&validId(trip.to)&&validNumber(trip.left,0,20)&&validNumber(trip.duration,.1,20)&&trip.left<=trip.duration);
+    if(parsed?.version!==1 || !validNumber(parsed.elapsed,-FIRST_MINUTE/MINUTES_PER_SECOND,1e8) || !Array.isArray(parsed.citizens) ||
+      parsed.citizens.length!==PEOPLE.length || !parsed.pairs || Array.isArray(parsed.pairs) || typeof parsed.pairs!=="object" ||
+      !parsed.citizens.every((citizen,index)=>citizen?.id===PEOPLE[index].id&&validId(citizen.district)&&
+        NEEDS.every(key=>validNumber(citizen.needs?.[key],0,100))&&validNumber(citizen.decisionIn,0,11)&&validTrip(citizen.trip)&&
+        Array.isArray(citizen.memories)&&citizen.memories.length<=15&&citizen.memories.every(validMemory))) return fresh;
+    const pairs={};
+    for(let i=0;i<PEOPLE.length;i++){
+      for(let j=i+1;j<PEOPLE.length;j++){
+        const key=pairKey(PEOPLE[i].id,PEOPLE[j].id), pair=parsed.pairs[key];
+        if(pair&&validNumber(pair.affinity,-100,100)&&validId(pair.lastDistrict)&&validNumber(pair.lastAt,-FIRST_MINUTE/MINUTES_PER_SECOND,1e8)){
+          pairs[key]={affinity:pair.affinity,lastDistrict:pair.lastDistrict,lastAt:pair.lastAt,together:!!pair.together};
+        }
+      }
+    }
+    return {...fresh,elapsed:parsed.elapsed,theme:parsed.theme==="light"?"light":"night",rate:parsed.rate===3?3:1,
+      credits:Number.isSafeInteger(parsed.credits)&&parsed.credits>=0?parsed.credits:0,
+      visits:Array.isArray(parsed.visits)?[...new Set(parsed.visits.filter(validId))]:[],
+      citizens:parsed.citizens.map(citizen=>({...citizen,resting:!!citizen.resting,chat:null})),pairs,
+      recentLines:Array.isArray(parsed.recentLines)?parsed.recentLines.filter(line=>typeof line==="string"&&line.length<=400).slice(-5):[]};
+  } catch {
+    return fresh;
+  }
+}
+const fleet=[
+  {name:"Metro Bike",color:"#80ead4",maxSpeed:2.8,acceleration:4.8,turnRate:5.7},
+  {name:"Harbour Roadster",color:"#ff907e",maxSpeed:3.65,acceleration:3.1,turnRate:2.45},
+  {name:"Courier Van",color:"#ffbf76",maxSpeed:2.35,acceleration:2.2,turnRate:2.8},
+  {name:"Grid Utility Pod",color:"#a9db75",maxSpeed:2.08,acceleration:3.6,turnRate:4.5},
+  {name:"Patrol Interceptor",color:"#94ddff",maxSpeed:3.85,acceleration:4,turnRate:3.6}
+];
+const routes=[
+  {name:"Night freight",stops:["waves","code","tower"],pay:150},
+  {name:"Quiet circuit",stops:["chip","leaf","waves"],pay:180},
+  {name:"Five keys",stops:["tower","chip","code","leaf","waves"],pay:280}
+];
+const districtMap=value=>Object.fromEntries(districts.map(d=>[d.id,value]));
+function newSyndicate(){
+  return {rank:"Runner",influence:0,turfControlByDistrict:districtMap(0),activeContract:null,takenVehiclesCount:0};
+}
+function rankFor(n){
+  return n>=100?"City Boss":n>=55?"District Lead":n>=20?"Fixer":"Runner";
+}
+function readSave(key){
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+}
+function hydrate(raw){
+  const data=loadCity(raw);
+  if(raw?.version===1&&Number.isSafeInteger(raw.credits)&&raw.credits>=0) data.credits=raw.credits;
+  if(raw?.visitedDistricts) data.visits=districts.filter(d=>raw.visitedDistricts[d.id]===true).map(d=>d.id);
+  const group=newSyndicate();
+  const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  if(raw?.version===1&&Number.isInteger(raw.clockMinutes)&&raw.clockMinutes>=0&&raw.clockMinutes<1440&&Number.isInteger(raw.day)&&raw.day>=1){
+    const total=(raw.day-1)*1440+raw.clockMinutes;
+    if(timeAt(data.elapsed).total!==total) data.elapsed=(total-FIRST_MINUTE)/MINUTES_PER_SECOND;
+  }
+  const saved=raw?.syndicate;
+  group.influence=safe(saved?.influence);
+  group.rank=rankFor(group.influence);
+  group.takenVehiclesCount=safe(saved?.takenVehiclesCount);
+  for(const d of districts) group.turfControlByDistrict[d.id]=Math.min(100,safe(saved?.turfControlByDistrict?.[d.id]));
+  const contract=saved?.activeContract;
+  if(contract&&Array.isArray(contract.stops)&&contract.stops.length<=5&&contract.stops.every(id=>Object.hasOwn(districtById,id))&&
+    Number.isInteger(contract.index)&&contract.index>=0&&contract.index<contract.stops.length&&typeof contract.name==="string"&&safe(contract.pay)){
+    group.activeContract=contract;
+  }
+  const records=Object.fromEntries(Object.entries(raw?.bestTimes??{}).filter(([,v])=>safe(v)));
+  return Object.assign(data,{syndicate:group,bestTimes:records,heat:Math.min(3,safe(raw?.heat)),muted:!!raw?.muted});
+}
+function initialWorld(){
+  const current=readSave(SAVE_KEY);
+  if(current?.version===1) return hydrate(current);
+  const legacy=readSave("jarvis-after-hours-1");
+  const data=hydrate({...readSave("jarvis-living-city-v1"),bestTimes:legacy?.bestTimes});
+  if(Number.isSafeInteger(legacy?.credits)&&legacy.credits>0) data.credits+=legacy.credits;
+  return data;
+}
+let city=initialWorld();
+function updateClock(){
+  const total=FIRST_MINUTE+Math.floor(city.elapsed*MINUTES_PER_SECOND);
+  city.day=Math.floor(total/1440)+1;
+  city.clockMinutes=total%1440;
+}
+let lastSnapshot=null;
+let resetPending=false;
+function saveCity(){
+  if(resetPending) return;
+  // A background tab may be closing before its queued storage event runs.
+  if(lastSnapshot){
+    const remote=readSave(SAVE_KEY);
+    if(!remote){resetPending=true;return;}
+    if(JSON.stringify(remote)!==lastSnapshot){
+      const previous=JSON.parse(lastSnapshot);
+      const latest=hydrate(remote);
+      city.credits=Math.max(0,latest.credits+city.credits-previous.credits);
+      for(const key of ["syndicate","heat","muted","theme","rate"]){
+        if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
+      }
+      city.visits=[...new Set([...city.visits,...latest.visits])];
+      for(const [route,seconds] of Object.entries(latest.bestTimes)){
+        city.bestTimes[route]=Math.min(city.bestTimes[route]??Infinity,seconds);
+      }
+      if(latest.elapsed>city.elapsed){
+        city.elapsed=latest.elapsed;
+        city.citizens=latest.citizens;
+        city.pairs=latest.pairs;
+        city.recentLines=latest.recentLines;
+      }
+    }
+  }
+  updateClock();
+  city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
+  for(const c of city.citizens){
+    c.relationships=Object.fromEntries(PEOPLE.filter(p=>p.id!==c.id).map(p=>[p.id,city.pairs[pairKey(p.id,c.id)]?.affinity??0]));
+  }
+  try{
+    const encoded=JSON.stringify(city);
+    if(encoded!==lastSnapshot){
+      localStorage.setItem(SAVE_KEY,encoded);
+      lastSnapshot=encoded;
+    }
+  }catch{}
+}
+function resetWorld(){
+  city=hydrate(null);
+  lastSnapshot=null;
+  resetPending=true;
+  try{
+    for(const key of ["jarvis-living-city-v1","jarvis-after-hours-1",SAVE_KEY]) localStorage.removeItem(key);
+  }catch{}
+  sound.update();
+}
+addEventListener("storage",event=>{
+  if(event.key!==SAVE_KEY&&event.key!==null) return;
+  const raw=readSave(SAVE_KEY);
+  resetPending=!raw;
+  lastSnapshot=raw?JSON.stringify(raw):null;
+  city=hydrate(raw);
+  sound.update();
+  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw}}));
+});
+addEventListener("pagehide",saveCity);
+document.addEventListener("visibilitychange",()=>{if(document.hidden) saveCity();});
+for(const event of ["pointerdown","keydown"]) addEventListener(event,()=>{resetPending=false;},{capture:true});
+saveCity();
+
+const sound=(()=>{
+  let context,master,siren;
+  function unlock(){
+    if(!window.AudioContext) return;
+    if(!context){
+      context=new AudioContext();
+      master=context.createGain();
+      master.connect(context.destination);
+      master.gain.value=city.muted?0:.35;
+    }
+    if(context.state==="suspended") context.resume().catch(()=>{});
+  }
+  for(const event of ["pointerdown","keydown"]) addEventListener(event,unlock,{capture:true});
+  function tone(frequency,duration,type="sine",delay=0,end=frequency,cutoff=0){
+    if(!context||city.muted) return;
+    const start=context.currentTime+delay,osc=context.createOscillator(),gain=context.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(frequency,start);
+    osc.frequency.exponentialRampToValueAtTime(end,start+duration);
+    gain.gain.setValueAtTime(.001,start);
+    gain.gain.linearRampToValueAtTime(.15,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+    if(cutoff){
+      const filter=context.createBiquadFilter();
+      filter.type="lowpass";filter.frequency.value=cutoff;
+      osc.connect(filter).connect(gain);
+    }else osc.connect(gain);
+    gain.connect(master);osc.start(start);osc.stop(start+duration);
+  }
+  function patrol(distance){
+    if(!context) return;
+    if(!city.heat||!Number.isFinite(distance)||document.hidden){
+      if(siren){siren.osc.stop();siren.lfo.stop();siren=null;}
+      return;
+    }
+    if(!siren){
+      const osc=context.createOscillator(),lfo=context.createOscillator();
+      const sweep=context.createGain(),gain=context.createGain();
+      osc.type="triangle";osc.frequency.value=750;lfo.frequency.value=.96;sweep.gain.value=130;
+      lfo.connect(sweep).connect(osc.frequency);
+      gain.gain.value=0;osc.connect(gain).connect(master);
+      osc.start();lfo.start();siren={osc,lfo,gain};
+    }
+    siren.gain.gain.setTargetAtTime(.075/(1+distance),context.currentTime,.09);
+  }
+  function update(){
+    if(master) master.gain.value=city.muted?0:.35;
+    document.getElementById("mute").textContent=city.muted?"Unmute":"Mute";
+    if(!city.heat) patrol(Infinity);
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden) patrol(Infinity);});
+  document.getElementById("mute").onclick=()=>{city.muted=!city.muted;update();saveCity();};
+  return {update,patrol,horn(){tone(340,.22,"sawtooth",0,340,930);tone(425,.22,"triangle",0,425,930);},
+    mount(){tone(90,.23,"triangle",0,180);},lift(){tone(659.25,.86);},
+    pickup(){tone(523.25,.26);tone(783.99,.38,"sine",.14);}};
+})();
+sound.update();
+
+function contractStop(){
+  const contract=city.syndicate.activeContract;
+  return contract?.stops[contract.index];
+}
+function contractText(){
+  const run=city.syndicate.activeContract;
+  return run?run.name+" · "+(run.index+1)+"/"+run.stops.length+" · "+districtName(contractStop()):"";
+}
+function deliver(id,van){
+  if(id!==contractStop()) return;
+  const group=city.syndicate,run=group.activeContract;
+  group.turfControlByDistrict[id]=Math.min(100,group.turfControlByDistrict[id]+10);
+  group.influence+=10;
+  group.rank=rankFor(group.influence);
+  run.index++;
+  let result="Parcel collected";
+  if(run.index===run.stops.length){
+    const pay=Math.round(run.pay*(van?1.25:1));
+    city.credits+=pay;
+    group.activeContract=null;
+    result="Dispatch complete · +$"+pay;
+  }
+  sound.pickup();saveCity();
+  return result;
+}
+function installTerminal(dialog,onDispatch){
+  const heading=document.createElement("h2"),status=document.createElement("p");
+  heading.textContent="Level 32 · Dispatch";
+  dialog.append(heading,status);
+  function button(label,action){
+    const el=document.createElement("button");
+    el.type="button";el.textContent=label;
+    el.onclick=()=>{action();saveCity();refresh();onDispatch();};
+    dialog.append(el);
+    return el;
+  }
+  const buttons=[];
+  for(const route of routes){
+    buttons.push(button(route.name+" · $"+route.pay+" · "+route.stops.map(districtName).join(" → "),()=>{
+      city.syndicate.activeContract={...route,index:0};
+      dialog.close();
+    }));
+  }
+  const select=document.createElement("select");
+  select.setAttribute("aria-label","Turf district");
+  for(const d of districts) select.add(new Option(d.name,d.id));
+  dialog.append(select);
+  buttons.push(button("Assign turf run · $45",()=>{
+    city.syndicate.activeContract={name:"Turf run",stops:[select.value],index:0,pay:45};
+    dialog.close();
+  }));
+  const cancel=button("Cancel dispatch",()=>{city.syndicate.activeContract=null;});
+  const cool=button("Clear heat · $25",()=>{
+    if(city.credits>=25&&city.heat){city.credits-=25;city.heat=0;sound.update();}
+  });
+  button("Close",()=>dialog.close());
+  function refresh(){
+    const group=city.syndicate;
+    status.textContent=[group.rank,group.influence+" influence","$"+city.credits,"Heat "+city.heat,group.takenVehiclesCount+" rides taken",
+      contractText(),districts.map(d=>d.name+" "+group.turfControlByDistrict[d.id]+"%").join(" · ")].filter(Boolean).join(" · ");
+    for(const el of buttons) el.disabled=!!group.activeContract;
+    cancel.hidden=!group.activeContract;
+    cool.disabled=!city.heat||city.credits<25;
+  }
+  addEventListener("worldchange",refresh);
+  return ()=>{refresh();dialog.showModal();};
+}
+function remember(citizen,text){
+  citizen.memories.push({at:timeAt(city.elapsed).total,text});
+  if(citizen.memories.length>15) citizen.memories.shift();
+}
+function encounterLine(first,second,district,pair,phase){
+  const tier=tierFor(pair?.affinity??0);
+  const pool=[];
+  const name=districtName(district);
+  const lastDistrict=pair?districtName(pair.lastDistrict):name;
+  for(const [a,b] of [[first,second],[second,first]]){
+    const fields={a:a.name,b:b.name,district:name,lastDistrict,homeA:districtName(a.home),homeB:districtName(b.home)};
+    const templates=[...ENCOUNTER_TEMPLATES[tier]];
+    if(pair) templates.push("{a} remembered seeing {b} at {lastDistrict} when they crossed paths at {district}.");
+    for(const template of templates){
+      for(const timing of timeLines[phase]){
+        for(const closing of relationshipLines[tier]){
+          const line=template.replace(/\{(\w+)\}/g,(_,key)=>fields[key])+" "+timing+(closing?" "+closing:"");
+          if(!city.recentLines.includes(line)) pool.push(line);
+        }
+      }
+    }
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function citizenActivity(citizen,person){
+  if(citizen.trip) return "walk";
+  const hour=timeAt(city.elapsed).hour;
+  if(citizen.district===person.home){
+    if(person.id==="kabir"&&hour>=22&&!citizen.resting) return "work";
+    if(citizen.resting || hour<7 || hour>=21) return "rest";
+    if(citizen.needs.focus>=32 && hour<18 && citizen.needs.energy>=39) return "work";
+  }
+  if(citizen.district==="leaf" || citizen.district==="waves") return "break";
+  return "solo";
+}
+function chooseDistrict(citizen,person){
+  const hour=Math.floor(city.clockMinutes/60);
+  const night=hour<6||hour>=22, workHours=hour>=8&&hour<18;
+  const low=NEEDS.reduce((a,b)=>citizen.needs[b]<citizen.needs[a]?b:a);
+  const candidates=districts.map(district=>{
+    let score=Math.random()*13-(district.id!==citizen.district?7+distance(district,districtById[citizen.district])*.9:0);
+    const home=district.id===person.home;
+    const restorative=district.id==="leaf"||district.id==="waves";
+    if(home&&hour>=6&&hour<10) score+=42;
+    if(hour>=12&&hour<15&&district.id===["chip","code","leaf"][timeAt(city.elapsed).day%3]) score+=70;
+    if(hour>=17&&hour<20&&district.id==="waves") score+=85;
+    if(night&&person.id==="kabir"&&district.id==="waves") score+=60;
+    if(home) score+=(workHours?26:night?56:12)+(100-citizen.needs.energy)*(low==="energy"?.92:.3);
+    if(restorative && (!home || !workHours)) score+=(100-citizen.needs.focus)*(low==="focus"?1.12:.59)+(hour>=17&&hour<22?10:0);
+    if(home && (citizen.resting||citizen.needs.energy<32)) score+=68;
+    for(const other of city.citizens){
+      if(other===citizen || currentDistrict(other)!==district.id) continue;
+      const affinity=city.pairs[pairKey(citizen.id,other.id)]?.affinity??0;
+      score+=6+(100-citizen.needs.social)*(low==="social"?.66:.3)+Math.max(0,affinity)*.35;
+    }
+    return {district,score};
+  });
+  return candidates.reduce((a,b)=>a.score>=b.score?a:b).district;
+}
+function peopleStep(dt){
+  city.elapsed+=dt;
+  updateClock();
+  const phase=timeAt(city.elapsed).phase;
+  for(const citizen of city.citizens){
+    const person=peopleById[citizen.id];
+    if(citizen.needs.energy<41) citizen.resting=true;
+    if(citizen.needs.energy>76) citizen.resting=false;
+    if(citizen.trip){
+      citizen.trip.left=Math.max(0,citizen.trip.left-dt);
+      if(citizen.trip.left===0){
+        citizen.district=citizen.trip.to;
+        citizen.trip=null;
+      }
+    }
+    const current=currentDistrict(citizen);
+    const company=current&&city.citizens.some(other=>other!==citizen&&currentDistrict(other)===current);
+    const activity=citizenActivity(citizen,person);
+    const drift={
+      energy:activity==="rest"?3.15:activity==="work"?-1:activity==="walk"?-1.18:-.26,
+      focus:activity==="work"?-1.65:activity==="break"?3.85:activity==="rest"?1.17:-.21,
+      social:company?2.5:-1.28
+    };
+    for(const key of NEEDS) citizen.needs[key]=bounds(citizen.needs[key]+drift[key]*dt,0,100);
+    citizen.decisionIn=Math.max(0,citizen.decisionIn-dt);
+    if(!citizen.trip&&citizen.decisionIn===0){
+      citizen.decisionIn=6+Math.random()*4;
+      const next=chooseDistrict(citizen,person);
+      if(next.id!==citizen.district){
+        const duration=bounds(distance(next,districtById[citizen.district])*.83,1.6,6.6);
+        citizen.trip={to:next.id,duration,left:duration};
+      }
+    }
+  }
+  for(let i=0;i<city.citizens.length;i++){
+    for(let j=i+1;j<city.citizens.length;j++){
+      const a=city.citizens[i],b=city.citizens[j];
+      const key=pairKey(a.id,b.id), pair=city.pairs[key], current=currentDistrict(a);
+      if(!current || currentDistrict(b)!==current){
+        if(pair) pair.together=false;
+        continue;
+      }
+      if(!pair || !pair.together || city.elapsed-pair.lastAt>=15+(i+j)*1.2){
+        const text=encounterLine(peopleById[a.id],peopleById[b.id],current,pair,phase);
+        const newAffinity=bounds((pair?.affinity??0)+5+Math.floor(Math.random()*5),-100,100);
+        city.pairs[key]={affinity:newAffinity,lastDistrict:current,lastAt:city.elapsed,together:true};
+        city.recentLines.push(text);
+        if(city.recentLines.length>5) city.recentLines.shift();
+        for(const citizen of [a,b]){
+          remember(citizen,text);
+          citizen.chat={text,until:city.elapsed+3.8};
+          citizen.needs.social=bounds(citizen.needs.social+4,0,100);
+        }
+      }
+    }
+  }
+}
+function citizenPosition(citizen){
+  const start=districtById[citizen.district];
+  if(!citizen.trip) return {x:start.x,y:start.y};
+  const end=districtById[citizen.trip.to], progress=ease(1-citizen.trip.left/citizen.trip.duration);
+  return {x:mix(start.x,end.x,progress),y:mix(start.y,end.y,progress)};
+}
+function citizenStatus(citizen){
+  if(citizen.trip) return "Walking to "+districtName(citizen.trip.to)+".";
+  if(citizen.chat?.until>city.elapsed) return citizen.chat.text;
+  const activity=citizenActivity(citizen,peopleById[citizen.id]);
+  if(activity==="rest") return "Resting at home and recovering energy.";
+  const lines=DISTRICT_LINES[districtName(citizen.district)][activity==="work"?"work":"solo"];
+  return lines[(Math.floor(city.elapsed/8)+PEOPLE.findIndex(person=>person.id===citizen.id))%lines.length];
+}
+return {get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
+}
