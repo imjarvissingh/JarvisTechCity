@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a101b">
+<title>Jarvis Tech City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark; --bg:#0a101b; --panel:#101927; --line:#233247; --text:#eef6ff;
+  --muted:#9aabc2; --mint:#60f0d7; --mono:"Space Mono",monospace;
+  font-family:"DM Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 54% -18%,#142742 0,transparent 48%),var(--bg);color:var(--text)}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:disabled{cursor:default;opacity:.35}
+.wrap{width:min(1320px,calc(100% - 80px));margin:auto}
+.top{border-bottom:1px solid var(--line);background:#0a101be0}
+.top .wrap{height:72px;display:flex;align-items:center;gap:45px}
+.brand{display:flex;align-items:center;color:var(--text);text-decoration:none;gap:12px;white-space:nowrap;font-family:"Space Grotesk",sans-serif;font-size:19px;font-weight:700;letter-spacing:-.035em}
+.logo{width:36px;height:36px;display:grid;place-items:center;color:var(--mint);background:#132c33;border:1px solid #2a5559;border-radius:10px}
+svg{display:block;width:20px;height:20px}
+nav{display:flex;align-self:stretch;align-items:stretch;gap:25px}
+nav a{display:flex;align-items:center;color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border-bottom:2px solid transparent;padding:1px 4px 0}
+nav a[aria-current="page"],nav a:hover{color:var(--mint);border-bottom-color:var(--mint)}
+.header-tag{margin-left:auto;display:flex;gap:9px;align-items:center;color:#b4c9d6;font:10px var(--mono);letter-spacing:.105em;white-space:nowrap}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 13px #60f0d790}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:42px 0 26px}
+.eyebrow,.mini{font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 11px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--mint)}
+h1,h2,h3,p{margin:0}
+h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.07em}
+.intro p:last-child{font-size:14px;color:var(--muted);margin-top:13px;line-height:1.55}
+.city-id{align-self:end;color:var(--muted);text-align:right;white-space:nowrap;font:10px/1.75 var(--mono);letter-spacing:.1em}
+.city-id strong{display:block;color:#e0edf9;font:700 14px var(--mono);letter-spacing:.04em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:18px;align-items:start}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.card-head{height:50px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.card-head h2{display:flex;align-items:center;gap:9px;font:700 14px "Space Grotesk",sans-serif}
+.card-head h2 svg{color:var(--mint);width:17px;height:17px}
+.map-tools{display:flex;gap:4px;align-items:center}
+.icon-button{display:grid;place-items:center;background:#131e2d;border:1px solid var(--line);border-radius:6px;width:30px;height:28px;padding:0}
+.icon-button:hover:not(:disabled){background:#1a3241;color:var(--mint)}
+.icon-button svg{width:15px;height:15px}
+.zoom-label{min-width:45px;text-align:center;color:var(--muted);font:10px var(--mono)}
+.map{position:relative;height:clamp(370px,42vw,565px);overflow:hidden;background:#07101e;isolation:isolate;touch-action:pan-y}
+.map canvas,.pins{position:absolute;inset:0;width:100%;height:100%}
+.map canvas{cursor:grab;touch-action:none}
+.map canvas.dragging{cursor:grabbing}
+.pins{pointer-events:none}
+.pin{position:absolute;display:flex;align-items:center;gap:7px;transform:translate(-11px,-50%);white-space:nowrap;border:1px solid color-mix(in srgb,var(--district) 50%,#172638);border-radius:6px;background:#0b1423ef;padding:5px 8px 5px 5px;color:#f1f7ff;font-size:11px;font-weight:700;pointer-events:auto;box-shadow:0 4px 12px #050913a0}
+.pin::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--district);box-shadow:0 0 10px var(--district)}
+.pin[aria-pressed="true"],.pin:hover{color:var(--district);border-color:var(--district);z-index:2}
+.pin[aria-pressed="true"]{box-shadow:0 0 0 3px color-mix(in srgb,var(--district) 17%,transparent),0 4px 16px #000a}
+.map-caption,.compass{position:absolute;pointer-events:none;font:10px var(--mono);color:#9cb3cc;letter-spacing:.1em}
+.map-caption{left:16px;bottom:14px}
+.compass{top:18px;right:18px;display:grid;justify-items:center;gap:4px;color:#c2d3e8}
+.compass svg{width:22px;height:22px}
+.map-foot{min-height:39px;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);font:9px var(--mono);letter-spacing:.08em;color:var(--muted)}
+.map-foot span:first-child{display:flex;align-items:center;gap:8px}
+.side{display:grid;gap:14px}
+.count{font:10px var(--mono);color:var(--muted)}
+.directory{display:grid;gap:5px;padding:9px}
+.district{display:flex;align-items:center;text-align:left;gap:10px;width:100%;border:1px solid transparent;background:transparent;padding:7px;border-radius:8px}
+.district:hover,.district[aria-pressed="true"]{background:#182638;border-color:#2b4854}
+.district[aria-pressed="true"] .chevron{color:var(--district)}
+.district-icon,.detail-icon{display:grid;place-items:center;flex:none;color:var(--district);background:color-mix(in srgb,var(--district) 11%,#111927);border:1px solid color-mix(in srgb,var(--district) 28%,#172337);border-radius:7px;width:34px;height:34px}
+.district-icon svg{width:17px;height:17px}
+.district b{display:block;font-size:13px;font-weight:700}
+.district small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.chevron{margin-left:auto;color:#7790ab;width:15px;height:15px}
+.details{padding:14px 16px 15px;position:relative;background:linear-gradient(130deg,color-mix(in srgb,var(--district) 9%,#101927),#101927 65%)}
+.detail-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.detail-icon{width:30px;height:30px}
+.detail-icon svg{width:16px;height:16px}
+.details .mini{color:var(--district)}
+.details h3{font:700 23px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.045em}
+.details p{font-size:12px;color:#afbed1;line-height:1.55;margin-top:8px;min-height:37px}
+.locate{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:12px;border:1px solid color-mix(in srgb,var(--district) 33%,#1c2940);border-radius:7px;padding:8px 10px;background:color-mix(in srgb,var(--district) 9%,#101927);color:var(--district);text-align:left;font-size:12px;font-weight:700}
+.locate svg{width:15px;height:15px}
+.locate:hover{background:color-mix(in srgb,var(--district) 18%,#101927)}
+.footer{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding:0 0 20px;color:#8da2bc;font:10px/1.6 var(--mono)}
+.footer a{color:#adc0d6;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+@media(max-width:960px){
+  .wrap{width:calc(100% - 40px)}.layout{grid-template-columns:minmax(0,1fr) 253px}.map{height:450px}
+}
+@media(max-width:700px){
+  .wrap{width:calc(100% - 28px)}.top .wrap{height:59px;gap:16px}.brand{font-size:16px;gap:8px}.logo{width:30px;height:30px}
+  nav{margin-left:auto;gap:13px}nav a{font-size:11px;padding-inline:0}.header-tag,.city-id{display:none}
+  .intro{padding:29px 0 18px}.intro p:last-child{font-size:13px}.layout{grid-template-columns:1fr;gap:13px}
+  .map{height:clamp(315px,90vw,435px)}.side{gap:13px}.map-foot{padding-inline:10px}.map-caption{left:10px}.compass{right:12px}.pin{font-size:10px;padding-right:5px;gap:4px}.pin::before{width:7px;height:7px}
+}
+@media(max-width:375px){
+  .map-foot span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#city"><span class="logo" data-icon="city"></span>Jarvis Tech City</a>
+    <nav aria-label="City navigation">
+      <a href="#city" aria-current="page">City map</a>
+      <a href="#districts">Districts</a>
+    </nav>
+    <div class="header-tag"><span class="status-dot"></span>NIGHT MODE</div>
+  </div>
+</header>
+<main class="wrap" id="city">
+  <section class="intro" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow">Interactive city atlas</p>
+      <h1 id="page-title">Jarvis Tech City</h1>
+      <p>Explore a waterfront metropolis built around technology, ideas, and the people behind them.</p>
+    </div>
+    <div class="city-id">METRO SECTOR<strong>JTC / 01</strong></div>
+  </section>
+  <div class="layout">
+    <section class="card" aria-labelledby="map-title">
+      <header class="card-head">
+        <h2 id="map-title"><span data-icon="map"></span>City overview</h2>
+        <div class="map-tools" aria-label="Map controls">
+          <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out" data-icon="minus"></button>
+          <output class="zoom-label" id="zoom-value" aria-label="Map zoom">100%</output>
+          <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in" data-icon="plus"></button>
+          <button class="icon-button" id="reset" type="button" aria-label="Reset map view" data-icon="target"></button>
+        </div>
+      </header>
+      <div class="map" id="map">
+        <canvas id="skyline" aria-hidden="true"></canvas>
+        <div class="pins" id="pins" aria-label="Map districts"></div>
+        <div class="compass" aria-hidden="true">N<span data-icon="compass"></span></div>
+        <div class="map-caption" aria-hidden="true">JARVIS HARBOUR</div>
+      </div>
+      <div class="map-foot"><span><span class="status-dot"></span>5 DISTRICTS MAPPED</span><span>DRAG TO PAN · SELECT A DISTRICT</span></div>
+    </section>
+    <aside class="side" id="districts" aria-labelledby="district-title">
+      <section class="card">
+        <header class="card-head"><h2 id="district-title"><span data-icon="layers"></span>District directory</h2><span class="count">05</span></header>
+        <div class="directory" id="directory"></div>
+      </section>
+      <section class="card details" aria-labelledby="detail-title">
+        <div class="detail-top"><span class="detail-icon" id="detail-icon"></span><span class="mini" id="detail-tag">District 01</span></div>
+        <div aria-live="polite"><h3 id="detail-title">Jarvis Tower</h3><p id="detail-copy"></p></div>
+        <button class="locate" id="locate" type="button">Focus on map <span data-icon="arrow"></span></button>
+      </section>
+    </aside>
+  </div>
+  <footer class="footer"><span>JARVIS TECH CITY ATLAS</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
+</main>
+<script>
+const icons = {
+  city:'<path d="M3 21V10l6-3v14m0 0V4l7-2v19m0 0v-9l5 3v6H3m9-14h1m-1 4h1m-1 4h1"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7zm-9 10 9 5 9-5m-18 5 9 5 9-5"/>',
+  tower:'<path d="M5 21h14M8 21V7l4-4 4 4v14m-4-18V1m-1 9h2m-2 4h2m-2 4h2"/>',
+  chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/>',
+  code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>',
+  leaf:'<path d="M5 16C2 8 9 4 21 3c0 10-4 17-12 16l-4-3zm-2 5 11-11"/>',
+  waves:'<path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
+  chevron:'<path d="m9 6 6 6-6 6"/>',
+  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  target:'<circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
+  compass:'<path d="m12 2 7 17-7-4-7 4z" fill="currentColor" fill-opacity=".38"/>'
+};
+const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+const districts = [
+  {id:"tower", name:"Jarvis Tower", color:"#63f0d7", use:"City operations", x:6, y:4.4, height:4.1, copy:"The city’s tallest landmark houses its operations center and an observation deck overlooking the harbour."},
+  {id:"chip", name:"AI Labs", color:"#bc9aff", use:"Research and robotics", x:2.35, y:4.95, height:2.25, copy:"Researchers and builders share a campus for robotics, computing, and experimental prototypes."},
+  {id:"code", name:"Dev District", color:"#7cb8ff", use:"Studios and workshops", x:8.85, y:2.25, height:2.65, copy:"Independent studios, coworking spaces, and open workshops line the streets where new projects take shape."},
+  {id:"leaf", name:"Green Grid", color:"#9ce684", use:"Energy and urban gardens", x:9.7, y:6.35, height:1.2, copy:"Rooftop farms, public gardens, and a district microgrid share space on the city’s eastern edge."},
+  {id:"waves", name:"Innovation Docks", color:"#ffad9e", use:"Waterfront and events", x:4.45, y:8.3, height:.88, copy:"Converted piers host exhibitions and public demos, with a promenade that follows the harbour."}
+];
+const $ = id => document.getElementById(id);
+document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+const canvas = $("skyline");
+const ctx = canvas.getContext("2d");
+const map = $("map");
+const view = {zoom:1, x:0, y:0, width:0, height:0, unit:1};
+let selected = districts[0];
+let frame = 0;
+let gesture;
+const pinButtons = new Map();
+const districtButtons = new Map();
+
+function buttonFor(district, className, markup, container) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.style.setProperty("--district", district.color);
+  button.innerHTML = markup;
+  button.addEventListener("click", () => select(district));
+  container.append(button);
+  return button;
+}
+
+districts.forEach(district => {
+  pinButtons.set(district.id, buttonFor(district, "pin", district.name, $("pins")));
+  const markup = '<span class="district-icon">'+icon(district.id)+'</span><span><b>'+district.name+'</b><small>'+district.use+'</small></span><span class="chevron">'+icon("chevron")+'</span>';
+  districtButtons.set(district.id, buttonFor(district, "district", markup, $("directory")));
+});
+
+function select(district) {
+  selected = district;
+  for (const entry of districts) {
+    const pressed = String(entry === district);
+    pinButtons.get(entry.id).setAttribute("aria-pressed", pressed);
+    districtButtons.get(entry.id).setAttribute("aria-pressed", pressed);
+  }
+  $("detail-title").textContent = district.name;
+  $("detail-copy").textContent = district.copy;
+  $("detail-tag").textContent = "District "+String(districts.indexOf(district)+1).padStart(2,"0");
+  $("detail-icon").innerHTML = icon(district.id);
+  $("detail-title").closest(".details").style.setProperty("--district", district.color);
+}
+
+let seed = 8317;
+function random() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
+
+const buildings = [];
+for (let row=0;row<9;row++) {
+  for (let col=0;col<11;col++) {
+    if ((row===0 && (col<2 || col>8)) || (row===8 && (col<2 || col>8)) || (col===0 && row>5) || (col===10 && row>6)) continue;
+    for (let lot=0;lot<3;lot++) {
+      const x=col+.28+(lot%2)*.43+random()*.08;
+      const y=row+.27+Math.floor(lot/2)*.44+random()*.08;
+      const closest = districts.reduce((a,b) => distance(b,{x,y})<distance(a,{x,y}) ? b : a);
+      if (distance(closest,{x,y})<.6 || (closest.id==="leaf" && random()<.32)) continue;
+      const center = Math.max(0,1-Math.hypot((x-5.5)*.17,(y-4)*.22));
+      const height = .18+Math.pow(random(),1.55)*(center*2.35+.58);
+      const w = .22+random()*.13;
+      const d = .23+random()*.17;
+      buildings.push({x,y,w,d,height,color:closest.color,landmark:false,glint:random()});
+    }
+  }
+}
+for (const district of districts) {
+  buildings.push({...district,w:district.id==="tower"?.83:.62,d:district.id==="tower"?.72:.65,landmark:true,glint:.85});
+}
+buildings.sort((a,b) => a.x+a.y-b.x-b.y);
+const flecks = Array.from({length:520},()=>[random(),random(),random(),random()]);
+
+function point(x,y,z=0) {
+  const u=view.unit*view.zoom;
+  return [view.width*.49+view.x+(x-y-1)*u,view.height*.56+view.y+((x+y-9.7)*.47-z)*u];
+}
+function path(points, fill, stroke, width=1) {
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  points.slice(1).forEach(p=>ctx.lineTo(...p));
+  if (fill) { ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=width; ctx.stroke(); }
+}
+const outline = [[0,2],[2,0],[9,0],[11,2],[11,7],[9,9],[2,9],[0,7]];
+function drawIsland() {
+  path(outline.map(([x,y])=>point(x,y,-.27)), "#0d2333", "#236174", 1);
+  path(outline.map(([x,y])=>point(x,y)).concat([point(...outline[0])]), "#132637", "#457885", 1.1);
+  for (let y=1;y<9;y++) {
+    const left=y<2?2-y:Math.max(0,y-7);
+    const right=y<2?9+y:Math.min(11,18-y);
+    path([point(left,y,.01),point(right,y,.01)],null,y===4?"#397f87":"#25495d",y===4?1.2:.65);
+  }
+  for (let x=1;x<11;x++) {
+    const top=Math.max(0,2-x,x-9);
+    const bottom=Math.min(9,7+x,18-x);
+    path([point(x,top,.01),point(x,bottom,.01)],null,x===6?"#4cadad":"#315467",x===6?1.25:.65);
+  }
+  for (let i=0;i<6;i++) {
+    const x=3.4+i*.48;
+    path([point(x,8.95),point(x+.28,8.95),point(x+.28,9.75),point(x,9.75)],"#172b39","#61454e",.65);
+  }
+  for (let i=0;i<8;i++) {
+    const y=3.15+i*.52;
+    path([point(9.85,y),point(10.63,y),point(10.63,y+.31),point(9.85,y+.31)],"#1b3b3a");
+  }
+}
+function drawBuilding(b) {
+  const {x,y,w,d,height,color,landmark,glint}=b;
+  const x0=x-w/2,x1=x+w/2,y0=y-d/2,y1=y+d/2;
+  const top=[point(x0,y0,height),point(x1,y0,height),point(x1,y1,height),point(x0,y1,height)];
+  path([top[1],top[2],point(x1,y1),point(x1,y0)],landmark?"#193e55":"#152d45");
+  path([top[2],top[3],point(x0,y1),point(x1,y1)],landmark?"#285568":"#214059");
+  path(top,landmark?"#315676":"#27445b",landmark?color+"a0":"#497086",landmark?1:.36);
+  const columns=landmark?5:2;
+  const floors=Math.ceil(height*7);
+  for (let floor=1;floor<floors;floor++) {
+    const z=height*floor/floors;
+    for (let col=0;col<columns;col++) {
+      const fraction=(col+.23)/columns;
+      const opacity=(floor*17+col*7+Math.floor(glint*101))%13;
+      const alpha=opacity<4?"22":opacity<9?"75":"da";
+      path([point(x0+fraction*w,y1,z),point(x0+(fraction+.45/columns)*w,y1,z)],null,color+alpha,landmark?1.15:.7);
+      if (landmark || (floor+col)%3!==0) {
+        path([point(x1,y0+fraction*d,z),point(x1,y0+(fraction+.43/columns)*d,z)],null,color+(opacity>8?"9a":"3f"),landmark?.9:.56);
+      }
+    }
+  }
+  if (landmark) {
+    path([top[2],point(x1,y1)],null,color+"a0",1);
+    path([point(x,y,height),point(x,y,height+.32)],null,color,1.25);
+    const p=point(x,y,height+.33);
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(...p,1.8,0,Math.PI*2);ctx.fill();
+  } else if (glint>.7) {
+    path([point(x-.07,y-.04,height+.01),point(x+.07,y-.04,height+.01),point(x+.07,y+.04,height+.01),point(x-.07,y+.04,height+.01)],"#648394");
+  }
+}
+function draw() {
+  frame=0;
+  const {width,height}=view;
+  const sea=ctx.createRadialGradient(width*.49,height*.56,18,width*.49,height*.53,Math.max(width*.65,height*.72));
+  sea.addColorStop(0,"#122d45");sea.addColorStop(.55,"#0c1b30");sea.addColorStop(1,"#070e1c");
+  ctx.fillStyle=sea;ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle="#54759118";ctx.lineWidth=.55;
+  ctx.beginPath();
+  for(let x=-height*2;x<width+height*2;x+=38) {
+    ctx.moveTo(x,0);ctx.lineTo(x+height*1.35,height);
+    ctx.moveTo(x,0);ctx.lineTo(x-height*1.35,height);
+  }
+  ctx.stroke();
+  for (const [x,y,light,length] of flecks) {
+    ctx.fillStyle=light>.57?"#6bb9d52e":"#4a78a225";
+    ctx.fillRect(x*width,y*height,.5+length*4,.65);
+  }
+  drawIsland();
+  buildings.forEach(drawBuilding);
+  for (const district of districts) {
+    const pin=pinButtons.get(district.id);
+    const [x,y]=point(district.x,district.y,district.height+.37);
+    pin.style.left=x+"px";
+    pin.style.top=y+"px";
+    pin.style.transform=x+pin.offsetWidth>width-10?"translate(calc(-100% + 11px), -50%)":"translate(-11px,-50%)";
+    pin.style.visibility=x<5||x>width-5||y<5||y>height-5?"hidden":"visible";
+  }
+}
+function redraw() { if (!frame) frame=requestAnimationFrame(draw); }
+new ResizeObserver(() => {
+  const {clientWidth:width,clientHeight:height}=map;
+  if (!width || !height || !ctx) return;
+  const pixelRatio=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
+  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  view.width=width;view.height=height;
+  view.unit=Math.min(width/24,height/15.8);
+  redraw();
+}).observe(map);
+
+function setZoom(zoom) {
+  view.zoom=Math.min(2.5,Math.max(.75,zoom));
+  $("zoom-value").value=Math.round(view.zoom*100)+"%";
+  $("zoom-in").disabled=view.zoom>=2.5;
+  $("zoom-out").disabled=view.zoom<=.75;
+  redraw();
+}
+$("zoom-out").addEventListener("click",()=>setZoom(view.zoom-.25));
+$("zoom-in").addEventListener("click",()=>setZoom(view.zoom+.25));
+$("reset").addEventListener("click",()=>{view.x=0;view.y=0;setZoom(1);});
+$("locate").addEventListener("click",()=>{
+  setZoom(Math.max(1.5,view.zoom));
+  const [x,y]=point(selected.x,selected.y,selected.height+.37);
+  view.x+=view.width*.45-x;
+  view.y+=view.height*.43-y;
+  if (window.matchMedia("(max-width:700px)").matches) map.scrollIntoView({block:"center"});
+  redraw();
+});
+canvas.addEventListener("pointerdown",event=>{
+  if (!event.isPrimary || event.button!==0) return;
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+  canvas.setPointerCapture(gesture.id);
+  canvas.classList.add("dragging");
+});
+canvas.addEventListener("pointermove",event=>{
+  if (gesture?.id!==event.pointerId) return;
+  view.x=Math.max(-view.width,Math.min(view.width,view.x+event.clientX-gesture.x));
+  view.y=Math.max(-view.height,Math.min(view.height,view.y+event.clientY-gesture.y));
+  gesture.x=event.clientX;
+  gesture.y=event.clientY;
+  redraw();
+});
+canvas.addEventListener("lostpointercapture",()=>{
+  gesture=undefined;
+  canvas.classList.remove("dragging");
+});
+const navLinks=Array.from(document.querySelectorAll("nav a"));
+function updateNav() {
+  const section=location.hash==="#districts"?"#districts":"#city";
+  navLinks.forEach(link=>{
+    if (link.hash===section) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  });
+}
+window.addEventListener("hashchange",updateNav);
+updateNav();
+select(selected);
+setZoom(1);
+</script>
+</body>
+</html>
