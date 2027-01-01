@@ -147,6 +147,7 @@ function addSky(scene,hour) {
   const sky=new THREE.Mesh(new THREE.SphereGeometry(355,24,14),new THREE.ShaderMaterial({
     side:THREE.BackSide, depthWrite:false,
     uniforms:{
+      sunDirection:{value:new THREE.Vector3()},
       top:{value:color(dark?"#212d56":daylight?"#68a0be":"#5d6caa")},
       horizon:{value:color(dark?"#625272":daylight?"#edd5ba":"#efa17e")},
       sand:{value:color(dark?"#4b4463":daylight?"#c6b49e":"#dd8d84")},
@@ -160,6 +161,7 @@ function addSky(scene,hour) {
       }
     `,
     fragmentShader:`
+      uniform vec3 sunDirection;
       uniform vec3 top;
       uniform vec3 horizon;
       uniform vec3 sand;
@@ -170,7 +172,7 @@ function addSky(scene,hour) {
         float height=direction.y;
         vec3 sky=mix(horizon,top,smoothstep(-0.03,0.56,height));
         sky=mix(sky,sand,smoothstep(0.005,0.22,-height));
-        float glow=max(dot(direction,normalize(vec3(-0.23,0.115,-0.97))),0.0);
+        float glow=max(dot(direction,sunDirection),0.0);
         sky+=dusk*(pow(glow,45.0)*vec3(0.20,0.073,0.039)+smoothstep(0.9989,0.9992,glow)*vec3(.87,.55,.23));
         float cloud=sin(direction.x*24.0+height*19.0)*sin(direction.z*28.0);
         sky+=smoothstep(0.76,1.0,cloud)*smoothstep(0.05,0.15,height)*(1.0-smoothstep(0.16,0.28,height))*vec3(.12,.07,.08);
@@ -183,6 +185,7 @@ function addSky(scene,hour) {
   sky.position.set(135,0,120);
   sky.renderOrder=-10;
   scene.add(sky);
+  return sky;
 }
 
 function palms(scene,buildings){
@@ -220,8 +223,9 @@ export function makeStreetScene(outline, rawBuildings, hour) {
   const sunset=hour>=17 && hour<20.2;
   scene.background=new THREE.Color("#675a83");
   scene.fog=new THREE.FogExp2(sunset?"#cb8f94":day?"#b4aeb0":"#484661",day?.0038:.0047);
-  addSky(scene,hour);
-  scene.add(new THREE.HemisphereLight(day?"#d8e8f2":"#b8b5eb",sunset?"#de8c82":day?"#aca38b":"#65778b",day?1.92:1.28));
+  const sky=addSky(scene,hour);
+  const ambient=new THREE.HemisphereLight(day?"#d8e8f2":"#b8b5eb",sunset?"#de8c82":day?"#aca38b":"#65778b",day?1.92:1.28);
+  scene.add(ambient);
   const sunlight=new THREE.DirectionalLight(sunset?"#ffd3a0":day?"#ffe6c1":"#c0b5ed",day?2.18:sunset?1.86:.8);
   sunlight.position.set(-90,77,26);
   scene.add(sunlight);
@@ -234,7 +238,7 @@ export function makeStreetScene(outline, rawBuildings, hour) {
   const trees=[], trunks=[], roofs=[], entryFrames=[], doors=[], doorDetails=[], lamps=[];
   const awnings=[[],[],[]];
   const dayKey=day?"#c4ebd9":"#6ce4db";
-  const cachedFacades=new Map();
+  const cachedFacades=new Map(),walls=[];
   const buildings=rawBuildings.map((building,index)=>{
     const x=building.x*grid, z=building.y*grid;
     const w=building.w*grid, d=building.d*grid;
@@ -242,8 +246,14 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     const palette = building.landmark?districtPalette[building.district]:(index+districtPalette[building.district])%shades.length;
     const floors=Math.min(22,Math.max(2,Math.round(h/3)));
     const key=palette+":"+floors;
-    if(!cachedFacades.has(key)) cachedFacades.set(key,facade(shades[palette],floors,day));
-    box(scene,cachedFacades.get(key),x,h/2,z,w,h,d);
+    if(!cachedFacades.has(key)){
+      const night=facade(shades[palette],floors,false);
+      night.emissiveMap=night.map;
+      night.emissiveIntensity=.52;
+      cachedFacades.set(key,{day:facade(shades[palette],floors,true),night});
+    }
+    const pair=cachedFacades.get(key);
+    walls.push([box(scene,pair.day,x,h/2,z,w,h,d),pair]);
     roofs.push([x,h+.13,z,w+.11,.26,d+.14]);
     if(h>11) roofs.push([x+w*.1,h+.66,z-d*.16,w*.42,.84,d*.34]);
     const frontDir=building.landmark || building.id.endsWith("-2")?1:-1;
@@ -310,6 +320,71 @@ export function makeStreetScene(outline, rawBuildings, hour) {
   }
   batch(scene,boxGeometry,material("#625846"),trunks);
   batch(scene,treeGeometry,material("#54765d"),trees);
-  batch(scene,boxGeometry,material("#dce8d4",day?.1:.7),lamps.slice(buildings.length));
-  return {scene,buildings};
+  const bulbs=material("#ffe6ba",.9);
+  const poles=lamps.slice(buildings.length);
+  batch(scene,boxGeometry,bulbs,poles);
+  // Transparent ground projections share two textures regardless of traffic count.
+  const projection=new THREE.PlaneGeometry(1,1);
+  function glow(beam){
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=96;
+    const ctx=canvas.getContext("2d");
+    for(let y=0;y<96;y++){
+      const r=beam?48-.42*y:48;
+      const gradient=ctx.createLinearGradient(48-r,0,48+r,0);
+      gradient.addColorStop(0,"#ffda8400");
+      gradient.addColorStop(.5,"#ffe5b2");
+      gradient.addColorStop(1,"#ffda8400");
+      ctx.fillStyle=gradient;
+      ctx.globalAlpha=beam?y/160:.55*Math.sin(Math.PI*y/96)**2;
+      ctx.fillRect(0,y,96,1);
+    }
+    return new THREE.MeshBasicMaterial({map:canvasTexture(canvas),transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false});
+  }
+  const wash=glow(false),beam=glow(true);
+  function project(parent,mat,x,y,z,w,h){
+    const plane=new THREE.Mesh(projection,mat);
+    plane.rotation.x=-Math.PI/2;
+    plane.scale.set(w,h,1);plane.position.set(x,y,z);
+    parent.add(plane);
+  }
+  for(const [x,,z] of poles) project(scene,wash,x,.084,z,9,9);
+  const u=sky.material.uniforms;
+  const blend=(out,a,b,t)=>out.set(a).lerp(new THREE.Color(b),t);
+  let previous;
+  function updateLighting(minutes,vehicles,eye){
+    sky.position.copy(eye);
+    const night=minutes>=1110||minutes<360;
+    if(previous!==minutes){
+      const angle=(minutes-360)*Math.PI/750;
+      const height=Math.sin(angle);
+      const light=THREE.MathUtils.smoothstep(height,-.32,.34);
+      const warmth=1-THREE.MathUtils.smoothstep(Math.abs(height),0,.44);
+      u.sunDirection.value.set(Math.cos(angle),height,-.33).normalize();
+      sunlight.position.copy(u.sunDirection.value).multiplyScalar(150);
+      sunlight.intensity=.38+1.9*light;
+      ambient.intensity=.96+light;
+      blend(ambient.color,"#a4aeef","#e2f4ff",light);
+      blend(ambient.groundColor,"#636681","#afa08f",light);
+      blend(sunlight.color,"#9cafff","#fff0d0",light).lerp(new THREE.Color("#ffa064"),warmth);
+      blend(u.top.value,"#101939","#5097c6",light);
+      blend(u.horizon.value,"#49436c","#f6e2cc",light).lerp(new THREE.Color("#ff986c"),warmth);
+      u.sand.value.copy(u.horizon.value).multiplyScalar(.7);
+      u.dusk.value=light;
+      scene.fog.color.copy(u.sand.value);
+      scene.fog.density=.0047-light*.0009;
+      bulbs.emissiveIntensity=night?1.8:0;
+      wash.visible=beam.visible=night;
+      for(const [mesh,pair] of walls) mesh.material=night?pair.night:pair.day;
+      previous=minutes;
+    }
+    if(night) for(const vehicle of vehicles){
+      if(!vehicle||vehicle.userData.lights) continue;
+      vehicle.userData.lights=true;
+      const bike=vehicle.userData.kind===0||vehicle.userData.bike;
+      for(const x of bike?[0]:[-.58,.58]) project(vehicle,beam,x,.05,bike?-4.5:-5.8,3.7,8);
+    }
+  }
+  return {scene,buildings,updateLighting};
 }
