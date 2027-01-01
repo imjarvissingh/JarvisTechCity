@@ -24,12 +24,27 @@ Vercel serves both versions as static files. The checked-in 3D bundle also works
 
 ## Shared world and Level 32
 
-Use the Jarvis Tower district card in the living atlas, or the **Level 32 dispatch** button in your 3D office, to assign a turf run, launch a route, or spend $25 to clear heat. Follow the gold circle in isometric Play. In 3D, use E or F at the marked entrance. Deliveries earn 10 influence per stop. Fixer, District Lead and City Boss unlock at 20, 55 and 100 influence. The Courier Van adds 25% to dispatch and courier payouts.
+Use the Jarvis Tower district card in the living atlas, or the **Level 32 dispatch** button in your 3D office, to assign a turf run, launch a route, or spend $25 to clear heat. Follow the gold circle in isometric Play. In 3D, use E or F at the marked entrance. Standard deliveries earn 10 influence per stop. Fixer, District Lead and City Boss unlock at 20, 55 and 100 influence. The Courier Van adds 25% to standard dispatch and courier payouts.
 
-Press **B** to dismount and **E** beside a walker to see their mood, closest contact and latest memory. The five residents and twenty local pedestrians follow sidewalk routes, talk, step aside for horns and flee nearby vehicle thefts. The shared clock switches street lights, lit windows and headlights on at 18:30 and off at 06:00.
+Press **B** to dismount and **E** beside a walker to see their mood, closest contact and latest memory. The five residents and 8–24 local pedestrians follow sidewalk routes, talk, step aside for horns and flee nearby vehicle thefts. The shared clock switches street lights, lit windows and headlights on at 18:30 and off at 06:00.
 
 Use E or F near a street vehicle. Taking an occupied ride attracts patrols. Space sounds the horn and brakes in 3D. Mute controls the synthesized audio in both modes. On a compatible immersive WebXR browser, **Enter VR** starts a session with thumbstick movement, trigger interaction and grip braking.
 
 Both pages use the same browser save, `jtc_world_state_v1`, when served from one origin. The first load adds balances from the two earlier saves and imports citizen history and courier records. **Reset city** clears both modes and the earlier saves. Browsers can isolate storage between local files. For shared progress use the same site or serve the repository locally over HTTP.
 
 The standalone atlas embeds the world module. Keep its citizen and world logic in sync with `after-hours/world.js` when editing.
+
+
+## Street life and operations
+
+The five residents stay active. Local walkers number 8 from 23:00 to 05:30, 24 from 07:30 to 09:30 and 17:00 to 20:00, and 16 otherwise. Look for evening conversations near Jarvis Tower and Innovation Docks between 18:30 and 22:00.
+
+In the Jarvis Tower lobby, take the lift to Level 32. Walk up to the glass desk and press **E**, or use **Level 32 dispatch**. The city table shows turf control from low (short amber towers) to high (tall green towers). The trophy display shows your current rank.
+
+| Operation | Unlock | Objective | Completion reward |
+| --- | --- | --- | --- |
+| Heat-Free Ghost Run | Fixer · 20 | Visit Dev District, AI Labs and Innovation Docks in order. Keep heat at zero and stay at or below 33 km/h near checkpoints. | $150 and 15 influence, plus $30 for finishing on a Metro Bike |
+| Multi-Drop Supply Chain | District Lead · 55 | Collect crates at Innovation Docks and Green Grid, then deliver to AI Labs within 90 real seconds. The timer continues through menus and reloads. | $250 and 20 influence, plus 25% for finishing in a Courier Van |
+| Citywide Summit Sweep | City Boss · 100 | Follow all five markers in order with one or two stars. Starting from zero adds one star. | $400, 30 influence and a permanent penthouse badge |
+
+Operations grant rewards only on completion. Use the same browser and origin when switching views. Run `node tests/operations.cjs` from the repository root to verify the shared source and contract rules. After installing the existing 3D development dependencies, run `node tests/crowd.mjs` and `node tests/interiors.mjs` to check crowd limits, evening groups and all lobby layouts.

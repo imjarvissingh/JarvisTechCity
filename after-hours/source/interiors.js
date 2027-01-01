@@ -1,6 +1,8 @@
+import { makeWalker } from "./pedestrians.js";
 import * as THREE from "three";
-import { box, material, plaque } from "./street-scene.js";
+import { batch, box, material, plaque } from "./street-scene.js";
 
+const cube=new THREE.BoxGeometry();
 const palettes = {
   tower:{wall:"#c9ccbf", floor:"#999388", trim:"#254653", accent:"#74c8b5"},
   chip:{wall:"#acb4b8", floor:"#737d87", trim:"#414c63", accent:"#b5a4d7"},
@@ -28,8 +30,12 @@ export function makeInterior(building, ownerOffice, night) {
   const wallHeight=4.4;
   const roomName=ownerOffice?"Your office":building.id==="tower"?"Jarvis Tower lobby":roomLabels[building.district];
   const terminals=[];
+  const groups=new Map(),owned=[];
+  let update=()=>{};
   const prop = (color,x,y,z,w,h,d,solid=false) => {
-    box(scene,color,x,y,z,w,h,d);
+    const mat=typeof color==="string"?material(color):color;
+    if(!groups.has(mat)) groups.set(mat,[]);
+    groups.get(mat).push([x,y,z,w,h,d]);
     if(solid) collisions.push({x,z,w,d});
   };
 
@@ -103,9 +109,64 @@ export function makeInterior(building, ownerOffice, night) {
   if(ownerOffice){
     windows(true);
     prop("#687f78",0,.016,-1.3,6.1,.016,6.4);
-    desk(0,north+3.9,"JARVIS");
-    bench(left+1.5,1.15);
-    bench(right-1.5,1.15);
+    // Glass dispatch console beneath the skyline.
+    const glass=new THREE.MeshPhongMaterial({color:"#61e8ed",transparent:true,opacity:.39,depthWrite:false});
+    owned.push(glass);
+    for(const x of [-1.48,1.48]) prop(palette.trim,x,.45,-3.65,.16,.9,.85);
+    prop(glass,0,.94,-3.65,3.85,.14,1.12,true);
+    for(const x of [-1.15,0,1.15]){
+      prop(glass,x,1.46,-3.9,1.12,.75,.06);
+      prop(material("#8cf8ed",.85),x,1.1,-3.86,1.08,.025,.04);
+    }
+    plaque(scene,"Dispatch",0,1.46,-3.83,1.06,"#75fff1","LEVEL 32");
+    terminals.push({x:0,z:-2.8,label:"Dispatch desk",action:"desk"});
+    // Each model tower's color and height follow the corresponding district.
+    prop("#203646",-3.6,.42,-.28,3.4,.84,2.85,true);
+    prop(material("#4197ac",.46),-3.6,.88,-.28,3.5,.075,2.94);
+    for(let i=-3;i<=3;i++){
+      prop("#baf9fa",-3.6+i*.46,.924,-.28,.012,.01,2.8);
+      prop("#baf9fa",-3.6,.924,-.28+i*.4,3.45,.01,.012);
+    }
+    const skyline=[["tower",0,0,"Tower"],["chip",-1,-.2,"AI Labs"],["leaf",1,.3,"Green"],["code",.8,-.94,"Dev"],["waves",-.7,.83,"Docks"]]
+      .map(([id,x,z,name])=>{
+        const mat=new THREE.MeshLambertMaterial({emissiveIntensity:.65});
+        owned.push(mat);
+        const tower=box(scene,mat,x-3.6,1,z-.28,.37,.5,.32);
+        tower.name=id;
+        plaque(scene,name,x-3.6,1.05,z-.1,.48);
+        return {id,tower};
+      });
+    // Private seating, brass trophy and rank panel.
+    prop("#526474",4.8,.021,1.35,4,.021,4);
+    for(const x of [4.15,5.6]){
+      bench(x,.25);
+      prop("#315262",x,.91,-.06,1.45,.78,.19);
+    }
+    prop("#8f684f",4.8,.28,1.72,1.9,.52,.86,true);
+    prop("#edd6ab",4.8,.56,1.72,2,.07,.92);
+    prop(palette.trim,4.7,.55,-4.2,2.8,1.1,.9,true);
+    for(const [y,w,h] of [[1.17,.75,.14],[1.43,.15,.44],[1.72,.52,.22],[1.91,.85,.2]]){
+      prop(material("#ffc969",.48),4.7,y,-4.2,w,h,w);
+    }
+    const rank=plaque(scene,"Runner",4.7,2.57,-4.18,2.98,"#ffde8a");
+    let previous="";
+    update=group=>{
+      for(const {id,tower} of skyline){
+        const t=group.turfControlByDistrict[id]/100;
+        tower.scale.y=.34+t;
+        tower.position.y=.93+tower.scale.y/2;
+        tower.material.color.setHSL(.04+t*.43,.83,.59);
+        tower.material.emissive.copy(tower.material.color);
+      }
+      const label=group.rank+(group.penthouseBadge?"  ◆":"");
+      if(previous===label) return;
+      previous=label;
+      const ctx=rank.material.map.image.getContext("2d");
+      ctx.fillStyle="#122631";ctx.fillRect(0,0,512,144);
+      ctx.fillStyle="#ffdf8c";ctx.fillText(label,256,77,470);
+      ctx.font="bold 22px system-ui";ctx.fillText(group.penthouseBadge?"PENTHOUSE BADGE":"SYNDICATE RANK",256,118);
+      ctx.font="700 42px system-ui";rank.material.map.needsUpdate=true;
+    };
     planter(left+.8,north+1.1);
     planter(right-.8,north+1.1);
     plaque(scene,"Your office",0,3.36,north+.14,3.8,palette.accent,"JARVIS TOWER · LEVEL 32");
@@ -143,20 +204,54 @@ export function makeInterior(building, ownerOffice, night) {
         desk(x,-2.8);
         desk(x,.45);
       }
-      if (building.district==="chip"){
-        for(const x of [-1,0,1]){
-          prop("#3e4b57",x,1.15,north+1.25,.72,2.3,.73,true);
-          for(let i=0;i<7;i++) prop(material("#a3d6dc",.4),x,1.99-i*.22,north+1.63,.49,.035,.03);
-        }
-      } else {
-        bench(left+1.6,2.65);
-        planter(right-1,north+1.15);
-      }
+      bench(left+1.6,2.65);
+      planter(right-1,north+1.15);
     }
   }
-
+  if(!ownerOffice){
+    const theme=building.district;
+    const rack=theme==="chip"||theme==="code";
+    const label=rack?(theme==="chip"?"Model cluster":"Data exchange"):theme==="leaf"?"Battery storage":
+      theme==="waves"?"Cargo manifest":"Executive concierge";
+    const x=building.id==="tower"?-3:0,z=building.id==="tower"?-1.5:north+1.4;
+    const glow=material(palette.accent,.88);
+    if(rack||theme==="leaf"){
+      for(const offset of [-1,0,1]){
+        prop(palette.trim,x+offset,1.18,z,.92,2.36,.8,true);
+        if(rack){
+          for(let row=0;row<7;row++){
+            prop(glow,x+offset,2.11-row*.27,z+.41,.64,.045,.03);
+            prop("#e2f3ed",x+offset-.27,2.02-row*.27,z+.42,.07,.05,.03);
+          }
+        }else{
+          for(let row=0;row<4;row++) prop(glow,x+offset,1.98-row*.45,z+.41,.65,.32,.05);
+        }
+      }
+    }else{
+      if(building.id!=="tower") desk(x,z);
+      prop(glow,x,.7,z+.35,1.65,.075,.04);
+      if(theme==="waves") for(const side of [-1,1]){
+        prop("#ba7846",side*1.6,.5,z,.95,1,.91,true);
+        prop("#f2c98f",side*1.6,.5,z+.46,.12,1,.02);
+      }
+    }
+    plaque(scene,label,x,2.72,z+.44,2.78,palette.accent);
+    if(building.landmark){
+      const clerk=makeWalker(["tower","code","chip","leaf","waves"].indexOf(theme));
+      const cx=theme==="tower"?-3:1.55,cz=theme==="tower"?-2.15:2.1;
+      clerk.body.position.set(cx,0,cz);clerk.body.rotation.y=-.28;clerk.body.updateMatrixWorld();
+      for(const {bone,color} of clerk.parts){
+        const v=bone.getWorldPosition(new THREE.Vector3());
+        prop(color,v.x,v.y,v.z,bone.scale.x,bone.scale.y,bone.scale.z);
+      }
+      collisions.push({x:cx,z:cz,w:.5,d:.42});
+    }
+  }
+  for(const [mat,entries] of groups) batch(scene,cube,mat,entries);
   function dispose() {
+    for(const mat of owned) mat.dispose();
     scene.traverse(object=>{
+      if(object.isInstancedMesh) object.dispose();
       if(object.userData.plaque){
         object.material.map.dispose();
         object.material.dispose();
@@ -164,6 +259,6 @@ export function makeInterior(building, ownerOffice, night) {
       }
     });
   }
-  return { scene, terminals, collisions, width, length, roomName, dispose,
+  return { scene, terminals, collisions, width, length, roomName, dispose, update,
     spawn:{ x:0,z:south-2.62,yaw:0 } };
 }

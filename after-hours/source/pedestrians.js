@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { grid } from "./street-scene.js";
 
 const names=["Isha","Rey","Tara","Dev","Lina","Vik","Saira","Joel","Kiran","Maya",
-  "Zoya","Nikhil","June","Ali","Ria","Nora","Sam","Priya","Arun","Milan"];
+  "Zoya","Nikhil","June","Ali","Ria","Nora","Sam","Priya","Arun","Milan","Leela","Neil","Rafi","Disha"];
 const shirts=["#e77962","#479f96","#826ca0","#efb458","#4983b0","#ca6280"];
 const skins=["#bd8061","#9a5d46","#e6ae85","#714836"];
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -57,7 +57,7 @@ function sidewalkGraph(buildings){
   return {lanes,route};
 }
 
-function makeWalker(index){
+export function makeWalker(index){
   const body=new THREE.Group(), upper=new THREE.Group(),head=new THREE.Group();
   upper.position.y=1.04;head.position.y=.43;upper.add(head);body.add(upper);
   const skin=skins[index%skins.length],shirt=shirts[index%shirts.length];
@@ -97,7 +97,7 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     areas[d.id]=lanes.filter(n=>gap(n,center)<24);
   }
   const startNodes=[{x:147,z:122},{x:153,z:118},{x:147,z:119},{x:153,z:136}];
-  const people=[...Object.values(world.peopleById),...names.map((name,i)=>({
+  const roster=[...Object.values(world.peopleById),...names.map((name,i)=>({
     id:"local-"+i,name,home:districts[i%5].id
   }))].map((person,i)=>{
     const district=world.city.citizens[i]?.district??person.home;
@@ -108,7 +108,7 @@ export function createCrowd(scene,buildings,districts,world,viewport){
       speed:1.1+(i*19%51)/100,until:0,nextTalk:0,heading:0,district,goal:district};
   });
   const pool=[new THREE.BoxGeometry(),new THREE.SphereGeometry(.5,10,8)].map((geo,i)=>{
-    const parts=people.flatMap(p=>p.parts.filter(part=>Number(part.round)===i));
+    const parts=roster.flatMap(p=>p.parts.filter(part=>Number(part.round)===i));
     const mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial(),parts.length);
     mesh.frustumCulled=false;
     parts.forEach(({color},k)=>mesh.setColorAt(k,new THREE.Color(color)));
@@ -117,26 +117,85 @@ export function createCrowd(scene,buildings,districts,world,viewport){
   });
   const shade=new THREE.InstancedMesh(new THREE.CircleGeometry(1,18),new THREE.MeshBasicMaterial({
     color:"#152333",transparent:true,opacity:.31,depthWrite:false
-  }),people.length);
+  }),roster.length);
   shade.frustumCulled=false;scene.add(shade);
   const shadow=new THREE.Object3D();
   shadow.rotation.x=-Math.PI/2;shadow.scale.set(.34,.24,1);
   const layer=document.createElement("div");
   layer.className="street-talk";viewport.append(layer);
-  let now=0;
+  let now=0,people=[],dirty=false;
+  const meetups=new Map();
+  for(const [district,x,z] of [["tower",147,119],["waves",112,203]]){
+    const nearby=areas[district].slice().sort((a,b)=>gap(a,{x,z})-gap(b,{x,z}));
+    roster.filter(p=>p.home===district&&p.id.startsWith("local-")).slice(0,3)
+      .forEach((p,i)=>meetups.set(p,nearby[i]));
+  }
+  function resize(count){
+    if(people.length===count) return;
+    for(const p of people.slice(count)){
+      p.bubble?.remove();p.bubble=null;p.until=0;
+      if(p.other?.other===p) p.other.until=0;
+    }
+    people=roster.slice(0,count);
+    shade.count=count;
+    for(const {mesh,parts} of pool) mesh.count=count*(parts.length/roster.length);
+    viewport.dataset.walkers=count;
+  }
+  function record(p,seconds){
+    const until=Date.now()+Math.round(seconds*1000);
+    dirty=true;
+    p.stamp=until;p.until=now+seconds;
+    world.city.reactions[p.id]={state:p.state,until,x:p.x,z:p.z,other:p.other?.id,
+      target:p.path.at(-1)?.x,targetZ:p.path.at(-1)?.z};
+  }
+  function restore(event){
+    for(const p of roster){
+      if(event?.detail.reset){
+        p.bubble?.remove();p.bubble=null;
+        p.stamp=p.until=p.nextTalk=0;p.other=null;p.path=[];
+      }
+      const r=world.city.reactions[p.id];
+      if(!r||p.stamp===r.until) continue;
+      p.stamp=r.until;p.state=r.state;p.until=now+(r.until-Date.now())/1000;
+      p.node=lanes.reduce((a,b)=>gap(a,r)<gap(b,r)?a:b);
+      p.x=r.x;p.z=r.z;p.path=[p.node];
+      p.other=roster.find(q=>q.id===r.other);
+      if(p.state==="converse"&&!p.other) p.until=0;
+      if(p.state==="flee"||p.state==="react_horn"){
+        const goal=lanes.find(n=>n.x===r.target&&n.z===r.targetZ);
+        if(goal) p.path.push(...route(p.node,goal));
+      }
+    }
+  }
+  restore();
+  addEventListener("worldchange",restore);
+  function approaching(p,traffic){
+    return traffic.some(v=>{
+      if(!v||v.userData.parked||v.userData.speed<2.8) return false;
+      const dx=p.x-v.position.x,dz=p.z-v.position.z;
+      if(dx*dx+dz*dz>100) return false;
+      const sin=Math.sin(v.rotation.y),cos=Math.cos(v.rotation.y);
+      return (dx*sin+dz*cos)<0&&Math.abs(dx*cos-dz*sin)<4;
+    });
+  }
   function districtAt(p){
     const range=d=>Math.hypot(d.x*grid-p.x,d.y*grid-p.z);
     return districts.reduce((a,b)=>range(a)<range(b)?a:b).id;
   }
-  function chat(a,b){
+  function chat(a,b,third){
     const line=world.streetMeeting(a,b,districtAt(a));
     const bubble=document.createElement("span");
     bubble.textContent=line.split(". ")[0].replace(/\.$/,"")+".";
     layer.append(bubble);a.bubble=bubble;
-    for(const [p,other] of [[a,b],[b,a]]){
-      p.state="converse";p.until=now+3.3;p.nextTalk=now+22;p.other=other;
+    const group=[[a,b],[b,a]];
+    if(third){
+      group.push([third,a]);
+      world.streetMeeting(third,b,districtAt(a));
     }
-    world.saveCity();
+    for(const [p,other] of group){
+      p.state="converse";p.other=other;record(p,third?6:3.3);p.nextTalk=now+(third?12:22);
+    }
+    dirty=true;
   }
   function react(position,theft=false){
     for(const p of people){
@@ -146,14 +205,19 @@ export function createCrowd(scene,buildings,districts,world,viewport){
       p.until=now+(theft?3.7:1.2);p.nextTalk=now+9;
       p.bubble?.remove();p.bubble=null;
       const options=lanes.filter(n=>gap(n,p.node)<(theft?15:3.2));
-      if(!options.length) continue;
+      if(!options.length) options.push(p.node);
       const destination=options.reduce((a,b)=>gap(a,position)>gap(b,position)?a:b);
       p.path=[p.node,...route(p.node,destination)];
+      record(p,theft?3.7:1.2);
       if(theft) world.streetMeeting(p,{id:"driver"},districtAt(p),
         p.name+" saw someone take a "+theft+" near "+districts.find(d=>d.id===districtAt(p)).name+".");
     }
   }
-  function tick(dt,player,look){
+  function tick(dt,player,look,traffic=[]){
+    const minutes=world.city.clockMinutes;
+    const evening=minutes>=1110&&minutes<1320;
+    const rush=minutes>=450&&minutes<570||minutes>=1020&&minutes<1200;
+    resize(5+(minutes>=1380||minutes<330?8:rush?24:16));
     now+=dt;
     for(const p of people){
       if(p.until<=now){
@@ -165,21 +229,30 @@ export function createCrowd(scene,buildings,districts,world,viewport){
       const p=people[i];
       if(p.nextTalk>now||p.state!=="walk") continue;
       const other=people.slice(i+1).find(q=>q.nextTalk<=now&&q.state==="walk"&&gap(p,q)<4);
-      if(other) chat(p,other);
+      if(other){
+        const third=evening&&meetups.has(p)?people.find(q=>q!==p&&q!==other&&q.nextTalk<=now&&
+          q.state==="walk"&&gap(p,q)<3.5&&gap(q,other)<4):null;
+        chat(p,other,third);
+      }
     }
     people.forEach((p,i)=>{
       const active=p.state==="walk"||p.state==="look_at_player";
       const district=world.city.citizens[i]?.district??p.home;
-      if(active&&(!p.path.length||p.goal!==district)){
+      const meeting=evening&&meetups.get(p);
+      const goalKey=meeting||district;
+      if(active&&((!p.path.length&&p.node!==meeting)||p.goal!==goalKey)){
         const options=areas[district];
-        const goal=options[Math.floor(Math.random()*options.length)];
+        const goal=meeting||options[Math.floor(Math.random()*options.length)];
         p.path=[p.node,...route(p.node,goal)];
-        p.goal=district;
+        p.goal=goalKey;
       }
       const target=p.path[0];
       let velocity=0;
+      if(active&&target&&p.node.cost<=1.3&&target.cost===3&&now>=(p.yieldAfter??0)&&approaching(p,traffic)){
+        p.state="yield";record(p,.85);p.yieldAfter=now+2.2;
+      }
       if(p.state==="converse") p.heading=Math.atan2(p.other.x-p.x,p.other.z-p.z);
-      else if(target){
+      else if(target&&p.state!=="yield"){
         const d=gap(p,target);
         velocity=active?p.speed:p.state==="flee"?4.6:2.8;
         if(d>.001){
@@ -203,9 +276,10 @@ export function createCrowd(scene,buildings,districts,world,viewport){
       p.body.position.set(p.x,y,p.z);p.body.rotation.y=p.heading;p.body.updateMatrixWorld();
       shadow.position.set(p.x,y,p.z);shadow.updateMatrix();shade.setMatrixAt(i,shadow.matrix);
     });
+    if(dirty){world.saveCity();dirty=false;}
     shade.instanceMatrix.needsUpdate=true;
     for(const {mesh,parts} of pool){
-      parts.forEach(({bone},i)=>mesh.setMatrixAt(i,bone.matrixWorld));
+      for(let i=0;i<mesh.count;i++) mesh.setMatrixAt(i,parts[i].bone.matrixWorld);
       mesh.instanceMatrix.needsUpdate=true;
     }
   }
@@ -228,6 +302,8 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     const best=people.filter(q=>q!==p).sort((a,b)=>score(b)-score(a))[0];
     const mood=person?Object.entries(person.needs).sort((a,b)=>a[1]-b[1])[0]:null;
     document.getElementById("greeting-name").textContent=p.name;
+    document.getElementById("remark").textContent=!person?"":city.heat?
+      "Patrols are looking for you. You've got "+city.heat+" star"+(city.heat===1?"":"s")+".":"Good to see you, "+city.syndicate.rank+".";
     document.getElementById("mood").textContent="Mood · "+(p.state==="flee"?"Startled":mood&&mood[1]<40?
       {energy:"Tired",social:"Lonely",focus:"Distracted"}[mood[0]]:p.state==="converse"?"Sociable":"Relaxed");
     document.getElementById("friend").textContent="Closest contact · "+(score(best)?best.name:"No encounters yet");

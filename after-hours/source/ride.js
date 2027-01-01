@@ -14,7 +14,7 @@ const hour=world.city.clockMinutes/60;
 function startGame() {
   const viewport=$("viewport");
   const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.25:1.65));
   renderer.setClearColor("#91b1c1");
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.19;
@@ -367,11 +367,12 @@ function startGame() {
       if(!interior&&(driving||mounted)){speed=0;toggleBike();}
       return;
     }
+    if(target.action==="desk"){keys.clear();openOffice();return;}
     if(target.action==="greet"){keys.clear();crowd.greet(target.person);return;}
     if(target.action==="take"){takeRide(target.car);return;}
     if(target.action==="bike"){toggleBike();return;}
     if(target.action==="dispatch"){
-      announce(world.deliver(world.contractStop(),selectedRide?.userData.kind===2));
+      announce(world.deliver(world.contractStop(),selectedRide?.userData.kind??(mounted?0:driving?1:-1)));
       syncDispatch();return;
     }
     if(target.action==="job"){
@@ -516,6 +517,7 @@ function startGame() {
     const city=world.city;
     if(started&&!city.visits.includes(ticket.id)){city.visits.push(ticket.id);world.saveCity();}
     const locals=city.citizens.filter(c=>!c.trip&&c.district===ticket.id).map(c=>world.peopleById[c.id].name);
+    interior?.update(city.syndicate);
     const clock=world.timeAt(city.elapsed);
     textAt("city-time",clock.clock+" · Day "+clock.day);
     const ride=selectedRide?fleet[selectedRide.userData.kind].name:mounted?"Metro Bike":driving?"Harbour Roadster":"";
@@ -545,7 +547,7 @@ function startGame() {
     actionPanel.hidden=!started || !nearby;
     if(nearby){
       textAt("action-name",nearby.label);
-      interactionLabel.textContent={greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
+      interactionLabel.textContent={desk:"Open dispatch",greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
         lobby:"Take lift", exit:"Exit"}[nearby.action];
     }
     const from=interiorFor??position;
@@ -595,6 +597,7 @@ function startGame() {
     tripTime+=dt*(night ? .65 : 1);
     cars.forEach((car,i)=>{
       if(car.userData.parked) return;
+      car.userData.speed=(3.45+(i%3)*.62)*(night?.65:1);
       const direction=i%2===0?1:-1;
       let t=((tripTime*(3.45+(i%3)*.62)+i*19.18)%188)+1;
       if(direction<0) t=189-t;
@@ -621,8 +624,16 @@ function startGame() {
       chase(dt);
       const substeps=Math.max(1,Math.ceil(dt/.04));
       for(let substep=0;substep<substeps;substep++) move(dt/substeps);
-      if(!interior) updateVehicles(dt);
-      crowd.tick(dt,position,!interior&&(!mounted&&!driving||Math.abs(speed)<.3));
+      if(!interior){
+        updateVehicles(dt);
+        const driver=mounted||driving?{position,rotation:{y:position.yaw},userData:{speed}}:null;
+        crowd.tick(dt,position,!driver||Math.abs(speed)<.3,[...cars,pursuit,driver]);
+        if(world.city.syndicate.activeContract?.op==="ghost"&&Math.abs(speed)*3.6>33&&
+          districts.some(d=>{const gate=buildingById.get(d.id);return Math.hypot(position.x-gate.x,position.z-gate.doorZ)<8;})){
+          world.checkOperation(true);world.saveCity();
+        }
+      }
+      if(previousStop!==world.contractStop()) syncDispatch();
     }
     if(inMenu()) sound.patrol(Infinity);
     const xr=renderer.xr.isPresenting;

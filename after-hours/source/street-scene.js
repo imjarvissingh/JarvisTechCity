@@ -95,7 +95,7 @@ export function plaque(parent, text, x, y, z, width, tint = "#9de9da", suffix = 
 }
 
 const transform = new THREE.Object3D();
-function batch(parent, geometry, mat, entries) {
+export function batch(parent, geometry, mat, entries) {
   if(!entries.length) return;
   const instances = new THREE.InstancedMesh(geometry,mat,entries.length);
   entries.forEach(([x,y,z,w,h,d],index)=>{
@@ -105,6 +105,7 @@ function batch(parent, geometry, mat, entries) {
     instances.setMatrixAt(index,transform.matrix);
   });
   parent.add(instances);
+  return instances;
 }
 
 export const mainland = [[3.4,-3.15],[5.7,-2.57],[7.3,-2.58],[9.7,-3.05],[14,-4.75],[25,-13],[4,-17]];
@@ -250,10 +251,10 @@ export function makeStreetScene(outline, rawBuildings, hour) {
       const night=facade(shades[palette],floors,false);
       night.emissiveMap=night.map;
       night.emissiveIntensity=.52;
-      cachedFacades.set(key,{day:facade(shades[palette],floors,true),night});
+      cachedFacades.set(key,{day:facade(shades[palette],floors,true),night,entries:[]});
     }
     const pair=cachedFacades.get(key);
-    walls.push([box(scene,pair.day,x,h/2,z,w,h,d),pair]);
+    pair.entries.push([x,h/2,z,w,h,d]);
     roofs.push([x,h+.13,z,w+.11,.26,d+.14]);
     if(h>11) roofs.push([x+w*.1,h+.66,z-d*.16,w*.42,.84,d*.34]);
     const frontDir=building.landmark || building.id.endsWith("-2")?1:-1;
@@ -280,6 +281,7 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     }
     return {...building,x,z,w,d,h,frontDir,doorZ:front+frontDir*1.2};
   });
+  for(const pair of cachedFacades.values()) walls.push([batch(scene,boxGeometry,pair.day,pair.entries),pair]);
   palms(scene,buildings);
   awnings.forEach((entries,i)=>batch(scene,boxGeometry,material(["#ff9b85","#82d3c1","#c2a1d3"][i],.35),entries));
   batch(scene,boxGeometry,material("#c2ccc4"),roofs);

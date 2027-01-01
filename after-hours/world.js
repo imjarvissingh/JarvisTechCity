@@ -125,7 +125,13 @@ const fleet=[
 const routes=[
   {name:"Night freight",stops:["waves","code","tower"],pay:150},
   {name:"Quiet circuit",stops:["chip","leaf","waves"],pay:180},
-  {name:"Five keys",stops:["tower","chip","code","leaf","waves"],pay:280}
+  {name:"Five keys",stops:["tower","chip","code","leaf","waves"],pay:280},
+  {op:"ghost",name:"Heat-Free Ghost Run",unlock:20,stops:["code","chip","waves"],pay:150,xp:15,
+    hint:"Encrypted drive · zero heat · ≤33 km/h at checkpoints · finish on Metro Bike +$30"},
+  {op:"supply",name:"Multi-Drop Supply Chain",unlock:55,stops:["waves","leaf","chip"],pay:250,xp:20,
+    hint:"Collect both crates in 90 s · finish in Courier Van +25%"},
+  {op:"summit",name:"Citywide Summit Sweep",unlock:100,stops:["tower","code","leaf","waves","chip"],pay:400,xp:30,
+    hint:"Keep 1–2 stars · starts at 1 if clear · permanent penthouse badge"}
 ];
 const districtMap=value=>Object.fromEntries(districts.map(d=>[d.id,value]));
 function newSyndicate(){
@@ -151,6 +157,13 @@ function hydrate(raw){
     if(timeAt(data.elapsed).total!==total) data.elapsed=(total-FIRST_MINUTE)/MINUTES_PER_SECOND;
   }
   const saved=raw?.syndicate;
+  group.penthouseBadge=saved?.penthouseBadge===true;
+  group.report=typeof saved?.report==="string"?saved.report.slice(0,140):"";
+  data.reactions={};
+  for(const [id,r] of Object.entries(raw?.reactions??{})){
+    if((Object.hasOwn(peopleById,id)||/^local-\d{1,2}$/.test(id))&&["react_horn","flee","yield","converse"].includes(r?.state)
+      &&r.until>Date.now()&&r.until<Date.now()+15000&&Number.isFinite(r.x)&&Number.isFinite(r.z)) data.reactions[id]=r;
+  }
   group.influence=safe(saved?.influence);
   group.rank=rankFor(group.influence);
   group.takenVehiclesCount=safe(saved?.takenVehiclesCount);
@@ -158,7 +171,10 @@ function hydrate(raw){
   const contract=saved?.activeContract;
   if(contract&&Array.isArray(contract.stops)&&contract.stops.length<=5&&contract.stops.every(id=>Object.hasOwn(districtById,id))&&
     Number.isInteger(contract.index)&&contract.index>=0&&contract.index<contract.stops.length&&typeof contract.name==="string"&&safe(contract.pay)){
-    group.activeContract=contract;
+    const route=routes.find(r=>r.op&&r.op===contract.op);
+    if(!contract.op) group.activeContract=contract;
+    else if(route&&group.influence>=route.unlock&&contract.index<route.stops.length)
+      group.activeContract={...route,index:contract.index,deadline:safe(contract.deadline)};
   }
   const records=Object.fromEntries(Object.entries(raw?.bestTimes??{}).filter(([,v])=>safe(v)));
   return Object.assign(data,{syndicate:group,bestTimes:records,heat:Math.min(3,safe(raw?.heat)),muted:!!raw?.muted});
@@ -189,7 +205,7 @@ function saveCity(){
       const previous=JSON.parse(lastSnapshot);
       const latest=hydrate(remote);
       city.credits=Math.max(0,latest.credits+city.credits-previous.credits);
-      for(const key of ["syndicate","heat","muted","theme","rate"]){
+      for(const key of ["syndicate","heat","muted","theme","rate","reactions"]){
         if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
       }
       city.visits=[...new Set([...city.visits,...latest.visits])];
@@ -207,6 +223,8 @@ function saveCity(){
       }
     }
   }
+  checkOperation();
+  for(const [id,r] of Object.entries(city.reactions)) if(r.until<=Date.now()) delete city.reactions[id];
   updateClock();
   city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
   for(const c of city.citizens){
@@ -222,6 +240,7 @@ function saveCity(){
 }
 function resetWorld(){
   city=hydrate(null);
+  updateClock();
   lastSnapshot=null;
   resetPending=true;
   try{
@@ -235,6 +254,7 @@ addEventListener("storage",event=>{
   resetPending=!raw;
   lastSnapshot=raw?JSON.stringify(raw):null;
   city=hydrate(raw);
+  updateClock();
   sound.update();
   dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw}}));
 });
@@ -305,23 +325,46 @@ function contractStop(){
   const contract=city.syndicate.activeContract;
   return contract?.stops[contract.index];
 }
-function contractText(){
-  const run=city.syndicate.activeContract;
-  return run?run.name+" · "+(run.index+1)+"/"+run.stops.length+" · "+districtName(contractStop()):"";
-}
-function deliver(id,van){
-  if(id!==contractStop()) return;
+function checkOperation(speeding=false){
   const group=city.syndicate,run=group.activeContract;
-  group.turfControlByDistrict[id]=Math.min(100,group.turfControlByDistrict[id]+10);
-  group.influence+=10;
-  group.rank=rankFor(group.influence);
+  if(!run?.op) return false;
+  let reason="";
+  if(run.op==="ghost"&&(city.heat||speeding)) reason=speeding?"Checkpoint speed exceeded":"Heat gained";
+  if(run.op==="summit"&&![1,2].includes(city.heat)) reason="Keep heat at one or two stars";
+  if(run.op==="supply"&&Date.now()>=run.deadline) reason="Delivery window expired";
+  if(!reason) return false;
+  group.report=run.name+" failed · "+reason;
+  group.activeContract=null;
+  return true;
+}
+function contractText(){
+  const group=city.syndicate,run=group.activeContract;
+  if(!run) return group.report;
+  const detail=run.op==="supply"?" · "+Math.max(0,Math.ceil((run.deadline-Date.now())/1000))+" s"+
+    (run.index<2?" · Collect crate":" · Deliver crates"):run.op==="ghost"?" · No heat · ≤33 km/h":run.op==="summit"?" · Keep ★–★★":"";
+  return run.name+" · "+(run.index+1)+"/"+run.stops.length+" · "+districtName(contractStop())+detail;
+}
+function deliver(id,kind){
+  const group=city.syndicate,run=group.activeContract;
+  if(!run||id!==contractStop()) return;
+  if(checkOperation()){saveCity();return group.report;}
   run.index++;
-  let result="Parcel collected";
-  if(run.index===run.stops.length){
-    const pay=Math.round(run.pay*(van?1.25:1));
+  const done=run.index===run.stops.length;
+  if(!run.op||done){
+    for(const stop of run.op?run.stops:[id])
+      group.turfControlByDistrict[stop]=Math.min(100,group.turfControlByDistrict[stop]+10);
+    group.influence+=run.xp??10;
+    group.rank=rankFor(group.influence);
+  }
+  let result=run.op==="supply"?"Crate collected":"Checkpoint reached";
+  if(done){
+    const bonus=run.op==="ghost"&&kind===0?30:kind===2&&(!run.op||run.op==="supply")?Math.round(run.pay*.25):0;
+    const pay=run.pay+bonus;
     city.credits+=pay;
+    if(run.op==="summit") group.penthouseBadge=true;
     group.activeContract=null;
-    result="Dispatch complete · +$"+pay;
+    result="Dispatch complete · +$"+pay+" · +"+(run.xp??10)+" influence"+(run.op==="summit"?" · Penthouse badge":"");
+    group.report=result;
   }
   sound.pickup();saveCity();
   return result;
@@ -338,9 +381,16 @@ function installTerminal(dialog,onDispatch){
     return el;
   }
   const buttons=[];
+  const eligible=r=>!r?.op||(city.syndicate.influence>=r.unlock&&
+    (r.op!=="ghost"||!city.heat)&&(r.op!=="summit"||city.heat<3));
   for(const route of routes){
-    buttons.push(button(route.name+" · $"+route.pay+" · "+route.stops.map(districtName).join(" → "),()=>{
+    const details=route.op?" · +"+route.xp+" influence · "+rankFor(route.unlock)+" ("+route.unlock+")\n"+route.hint+"\n":" · ";
+    buttons.push(button(route.name+" · $"+route.pay+details+route.stops.map(districtName).join(" → "),()=>{
+      if(!eligible(route)||city.syndicate.activeContract) return;
+      city.syndicate.report="";
+      if(route.op==="summit"&&!city.heat) city.heat=1;
       city.syndicate.activeContract={...route,index:0};
+      if(route.op==="supply") city.syndicate.activeContract.deadline=Date.now()+90000;
       dialog.close();
     }));
   }
@@ -349,24 +399,31 @@ function installTerminal(dialog,onDispatch){
   for(const d of districts) select.add(new Option(d.name,d.id));
   dialog.append(select);
   buttons.push(button("Assign turf run · $45",()=>{
+    city.syndicate.report="";
     city.syndicate.activeContract={name:"Turf run",stops:[select.value],index:0,pay:45};
     dialog.close();
   }));
-  const cancel=button("Cancel dispatch",()=>{city.syndicate.activeContract=null;});
+  const cancel=button("Cancel dispatch",()=>{city.syndicate.activeContract=null;city.syndicate.report="";});
   const cool=button("Clear heat · $25",()=>{
     if(city.credits>=25&&city.heat){city.credits-=25;city.heat=0;sound.update();}
   });
   button("Close",()=>dialog.close());
   function refresh(){
     const group=city.syndicate;
-    status.textContent=[group.rank,group.influence+" influence","$"+city.credits,"Heat "+city.heat,group.takenVehiclesCount+" rides taken",
+    status.textContent=[group.rank,group.penthouseBadge?"◆ Penthouse badge":"",group.influence+" influence","$"+city.credits,"Heat "+city.heat,group.takenVehiclesCount+" rides taken",
       contractText(),districts.map(d=>d.name+" "+group.turfControlByDistrict[d.id]+"%").join(" · ")].filter(Boolean).join(" · ");
-    for(const el of buttons) el.disabled=!!group.activeContract;
+    buttons.forEach((el,i)=>el.disabled=!!group.activeContract||!eligible(routes[i]));
     cancel.hidden=!group.activeContract;
     cool.disabled=!city.heat||city.credits<25;
   }
+  const poll=()=>{if(dialog.open&&city.syndicate.activeContract?.op==="supply"){
+    if(checkOperation()){saveCity();onDispatch();}
+    refresh();
+  }};
+  let timer;
+  dialog.addEventListener("close",()=>clearInterval(timer));
   addEventListener("worldchange",refresh);
-  return ()=>{refresh();dialog.showModal();};
+  return ()=>{refresh();dialog.showModal();clearInterval(timer);timer=setInterval(poll,500);};
 }
 function remember(citizen,text){
   citizen.memories.push({at:timeAt(city.elapsed).total,text});
@@ -429,6 +486,7 @@ function chooseDistrict(citizen,person){
   return candidates.reduce((a,b)=>a.score>=b.score?a:b).district;
 }
 function peopleStep(dt,physicalEncounters=false){
+  if(checkOperation()) saveCity();
   city.elapsed+=dt;
   updateClock();
   const phase=timeAt(city.elapsed).phase;
@@ -495,6 +553,8 @@ function citizenPosition(citizen){
 }
 function citizenStatus(citizen){
   if(citizen.trip) return "Walking to "+districtName(citizen.trip.to)+".";
+  const reaction=city.reactions[citizen.id];
+  if(reaction?.until>Date.now()) return {yield:"Waiting for traffic at a crossing.",converse:"Chatting on the sidewalk.",react_horn:"Stepping aside for traffic.",flee:"Running away from a vehicle theft."}[reaction.state];
   if(citizen.chat?.until>city.elapsed) return citizen.chat.text;
   const activity=citizenActivity(citizen,peopleById[citizen.id]);
   if(activity==="rest") return "Resting at home and recovering energy.";
@@ -519,5 +579,5 @@ function streetMeeting(a,b,district,incident){
   city.streetMemories=city.streetMemories.slice(-60);
   return line;
 }
-return {streetMeeting,get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
+return {checkOperation,streetMeeting,get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
 }
