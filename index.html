@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a101b">
 <title>Jarvis Tech City</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark; --bg:#0a101b; --panel:#101927; --line:#233247; --text:#eef6ff;
@@ -101,6 +98,98 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
 @media(max-width:375px){
   .map-foot span:last-child{display:none}
 }
+[hidden]{display:none!important}
+:root{--field:#142033;--soft:#182638;--accent-ink:#83e8d5;--panel-copy:#afbed1}
+.top .wrap{height:62px}
+.intro{padding:28px 0 19px}
+.intro h1{font-size:clamp(39px,5vw,66px)}
+.intro p:last-child{margin-top:9px}
+.layout{grid-template-columns:minmax(0,1fr) minmax(305px,350px)}
+.map{height:clamp(370px,38vw,520px)}
+.sim-controls,.play-hud,.play-actions{display:flex;align-items:center;gap:7px;padding:9px 12px;flex-wrap:wrap}
+.sim-controls,.play-hud{border-bottom:1px solid var(--line)}
+.sim-controls{background:var(--panel)}
+.sim-controls button,.play-actions button,.segmented button,.soft-button,.touch-pad button{
+  background:var(--field);color:var(--text);padding:5px 8px;border:1px solid var(--line);
+  border-radius:5px;font-size:11px;font-weight:700;min-height:29px
+}
+.sim-controls button:hover,.play-actions button:hover,.segmented button:hover,.soft-button:hover,.touch-pad button:hover{border-color:var(--mint)}
+.segmented{display:flex;gap:3px}
+.segmented button[aria-pressed=true]{background:var(--soft);border-color:var(--mint);color:var(--mint)}
+.city-clock{font:700 16px var(--mono);color:var(--mint);font-variant-numeric:tabular-nums;line-height:1.15;margin-left:auto}
+.day-label{font:9px var(--mono);color:var(--muted);white-space:nowrap}
+.game-help{flex:1 1 180px;font-size:11px;color:var(--muted);line-height:1.45}
+.play-hud > span{font-size:11px;color:var(--muted)}
+.play-hud b{color:var(--text)}
+.heat-stars{color:#f4a47c!important;font-size:16px!important;letter-spacing:.12em}
+.meter-row{display:grid;grid-template-columns:44px 1fr 30px;gap:8px;align-items:center;font-size:11px;color:var(--panel-copy)}
+.meter-row meter,.play-hud meter{width:100%;height:10px;appearance:none}
+.meter-row meter::-webkit-meter-bar,.play-hud meter::-webkit-meter-bar{background:var(--field);border:0}
+.meter-row meter::-webkit-meter-optimum-value,.play-hud meter::-webkit-meter-optimum-value{background:var(--mint)}
+.play-hud meter{width:51px}
+.play-actions{border-top:1px solid var(--line)}
+.side .details{background:linear-gradient(130deg,color-mix(in srgb,var(--district) 9%,var(--panel)),var(--panel) 70%)}
+.directory{gap:3px}
+.district:hover,.district[aria-pressed=true]{background:var(--soft);border-color:var(--line)}
+.citizen-icon{font:700 13px var(--mono)}
+.citizen-marker{
+  position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;
+  width:23px;height:23px;border-radius:50%;border:1px solid #d3f7f7;background:#0e2635;color:var(--district);
+  box-shadow:0 1px 5px #0009;font:700 10px var(--mono);padding:0;z-index:1
+}
+.citizen-marker[aria-pressed=true]{outline:2px solid var(--district);outline-offset:1px;z-index:3}
+.citizen-marker:hover,.citizen-marker:focus-visible{z-index:4}
+.citizen-marker:hover::after,.citizen-marker:focus-visible::after{
+  content:attr(data-name);position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;border-radius:4px;background:#0c1b2b;color:#f1f7ff;padding:4px 6px;font:700 10px system-ui,sans-serif
+}
+.pin{z-index:5}
+.pin[aria-pressed=true],.pin:hover{z-index:6}
+.area-label{font-size:12px;color:var(--panel-copy);margin:3px 0 0}
+.details .live-status{font-size:12px;min-height:0;margin:9px 0;color:var(--panel-copy)}
+.needs{display:grid;gap:4px;margin:10px 0}
+.memory-block{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
+.memory-block h4{color:var(--accent-ink);font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}
+.memory-block p,.memory-block li{min-height:0;font-size:11px;color:var(--panel-copy);line-height:1.45}
+.memory-block p{margin:4px 0 0}
+.memory-list{list-style:none;display:grid;gap:5px;margin:4px 0 0;padding:0;max-height:155px;overflow:auto}
+.memory-list time{display:block;color:var(--muted);font:9px var(--mono)}
+.district-stamps{list-style:none;padding:0;margin:9px 0;display:grid;gap:5px;font-size:11px;color:var(--panel-copy)}
+.district-stamps li{display:flex;justify-content:space-between;gap:8px}
+.district-stamps b{color:var(--muted);font:10px var(--mono)}
+.district-stamps .visited{color:var(--mint)}
+.gig-status{font-size:12px;color:var(--panel-copy);line-height:1.5;margin-top:6px}
+#game-canvas{pointer-events:none}
+.touch-pad{display:none}
+#play-notice{font-size:11px;color:var(--accent-ink);margin-top:6px;min-height:1.35em}
+html[data-theme=light]{color-scheme:light;--bg:#eaf0f4;--panel:#f8fbfc;--line:#bcced8;--text:#162d40;--muted:#455d6e;--mint:#006855;--field:#e5eef1;--soft:#d9eee9;--panel-copy:#3d5769;--accent-ink:#006855}
+html[data-theme=light] body{background:radial-gradient(ellipse at 60% 0,#ddecef 0,transparent 55%),var(--bg)}
+html[data-theme=light] .top{background:#edf5f7}
+html[data-theme=light] .logo{background:#d5eee9;border-color:#90b8b6}
+html[data-theme=light] .icon-button{background:var(--field)}
+html[data-theme=light] .icon-button:hover:not(:disabled){background:var(--soft)}
+html[data-theme=light] .detail-icon,html[data-theme=light] .district-icon{background:#264e5e}
+html[data-theme=light] .city-id strong,html[data-theme=light] .footer,html[data-theme=light] .footer a{color:var(--muted)}
+html[data-theme=light] .details .mini,html[data-theme=light] .locate{color:var(--mint)}
+html[data-theme=light] .locate{background:var(--soft);border-color:var(--line)}
+html[data-theme=light] .details p{color:var(--panel-copy)}
+.map-caption,.compass{color:#eff8fc;text-shadow:0 1px 3px #122337,0 1px 3px #122337}
+#map[data-mode=play] .pin{font-size:9px;opacity:.86}
+#map[data-mode=play] canvas{cursor:default}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr) 290px}.sim-controls{gap:5px}}
+@media(max-width:700px){
+  .layout{grid-template-columns:1fr}.intro{padding:20px 0 13px}.map{height:clamp(315px,88vw,435px)}
+  .sim-controls,.play-actions,.play-hud{padding:7px 8px}
+  .city-clock{font-size:14px}
+  .day-label{display:none}
+}
+@media(pointer:coarse),(max-width:700px){
+  #map[data-mode=play] .touch-pad{position:absolute;inset:auto 7px 9px;display:flex;justify-content:space-between;z-index:8;pointer-events:none}
+  .touch-pad div{display:flex;gap:3px}
+  .touch-pad button{pointer-events:auto;touch-action:none;min-width:32px;min-height:34px;background:#112739ee;color:#f1fbfc}
+  #map[data-mode=play] .map-caption{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -111,7 +200,7 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
       <a href="#city" aria-current="page">City map</a>
       <a href="#districts">Districts</a>
     </nav>
-    <div class="header-tag"><span class="status-dot"></span>NIGHT MODE</div>
+    <div class="header-tag"><span class="status-dot"></span>LIVING CITY</div>
   </div>
 </header>
 <main class="wrap" id="city">
@@ -119,7 +208,7 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
     <div>
       <p class="eyebrow">Interactive city atlas</p>
       <h1 id="page-title">Jarvis Tech City</h1>
-      <p>Explore a waterfront metropolis built around technology, ideas, and the people behind them.</p>
+      <p>Follow five citizens through their workdays, or take to the streets yourself.</p>
     </div>
     <div class="city-id">METRO SECTOR<strong>JTC / 01</strong></div>
   </section>
@@ -134,23 +223,77 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
           <button class="icon-button" id="reset" type="button" aria-label="Reset map view" data-icon="target"></button>
         </div>
       </header>
-      <div class="map" id="map">
+      <div class="sim-controls" role="group" aria-label="City simulation controls">
+        <div class="segmented" role="group" aria-label="View mode">
+          <button id="mode-atlas" type="button" aria-pressed="true">Atlas</button>
+          <button id="mode-play" type="button" aria-pressed="false">Play</button>
+        </div>
+        <button id="simulation-toggle" type="button">Pause</button>
+        <div class="segmented" role="group" aria-label="Simulation speed">
+          <button id="speed-1" type="button" aria-pressed="true" aria-label="1 times speed">1×</button>
+          <button id="speed-3" type="button" aria-pressed="false" aria-label="3 times speed">3×</button>
+        </div>
+        <output id="clock" class="city-clock" aria-label="City time">08:15</output>
+        <span id="day-label" class="day-label">Day 1 · Morning</span>
+        <button id="theme-toggle" type="button" aria-pressed="true">Night Mode</button>
+        <button id="reset-city" type="button">Reset city</button>
+      </div>
+      <div class="play-hud" id="play-hud" hidden>
+        <span>Location <b id="play-location"></b></span><span id="play-travel"></span><span>Credits <b id="play-credits"></b></span>
+        <span id="play-heat" class="heat-stars" aria-label="Heat"></span>
+        <span>Stamina <meter id="play-stamina" min="0" max="100" value="100" aria-label="Stamina"></meter></span>
+      </div>
+      <div class="map" id="map" data-mode="atlas">
         <canvas id="skyline" aria-hidden="true"></canvas>
+        <canvas id="game-canvas" aria-hidden="true" hidden></canvas>
         <div class="pins" id="pins" aria-label="Map districts"></div>
+        <div class="pins" id="citizen-pins" aria-label="Citizens on the map"></div>
+        <div class="touch-pad" aria-label="Touch movement">
+          <div><button data-key="ArrowLeft" type="button" aria-label="Move left">←</button><button data-key="ArrowUp" type="button" aria-label="Move up">↑</button><button data-key="ArrowDown" type="button" aria-label="Move down">↓</button><button data-key="ArrowRight" type="button" aria-label="Move right">→</button></div>
+          <div><button data-key="ShiftLeft" type="button">Run</button><button id="touch-honk" type="button">Horn / Dash</button></div>
+        </div>
         <div class="compass" aria-hidden="true">N<span data-icon="compass"></span></div>
         <div class="map-caption" aria-hidden="true">JARVIS HARBOUR</div>
       </div>
-      <div class="map-foot"><span><span class="status-dot"></span>5 DISTRICTS MAPPED</span><span>DRAG TO PAN · SELECT A DISTRICT</span></div>
+      <div class="map-foot"><span><span class="status-dot"></span><span id="map-caption">5 CITIZENS</span></span><span id="map-help">DRAG TO PAN · SELECT A CITIZEN OR DISTRICT</span></div>
+      <div class="play-actions" id="play-actions" hidden><button id="interact" type="button">Enter / Exit</button><span class="game-help">WASD or arrows to move · Shift to sprint · E / F to interact · Space to honk or dash</span></div>
     </section>
     <aside class="side" id="districts" aria-labelledby="district-title">
       <section class="card">
-        <header class="card-head"><h2 id="district-title"><span data-icon="layers"></span>District directory</h2><span class="count">05</span></header>
-        <div class="directory" id="directory"></div>
+        <header class="card-head"><h2 id="district-title"><span data-icon="layers"></span>Directory</h2>
+          <div class="segmented" role="group" aria-label="Directory view">
+            <button id="directory-citizens" type="button" aria-pressed="true">Citizens</button>
+            <button id="directory-districts" type="button" aria-pressed="false">Districts</button>
+          </div>
+        </header>
+        <div class="directory" id="directory" hidden></div>
+        <div class="directory" id="citizen-directory"></div>
       </section>
-      <section class="card details" aria-labelledby="detail-title">
+      <section class="card details" id="district-inspector" aria-labelledby="detail-title" hidden>
         <div class="detail-top"><span class="detail-icon" id="detail-icon"></span><span class="mini" id="detail-tag">District 01</span></div>
         <div aria-live="polite"><h3 id="detail-title">Jarvis Tower</h3><p id="detail-copy"></p></div>
         <button class="locate" id="locate" type="button">Focus on map <span data-icon="arrow"></span></button>
+      </section>
+      <section class="card details" id="citizen-inspector" aria-labelledby="citizen-name">
+        <div class="detail-top"><span class="detail-icon citizen-icon" id="citizen-initial"></span><span class="mini">Citizen profile</span></div>
+        <h3 id="citizen-name"></h3><div class="area-label" id="citizen-role"></div>
+        <p class="live-status" id="citizen-status"></p>
+        <div class="area-label" id="citizen-place"></div>
+        <div class="needs">
+          <label class="meter-row">Energy <meter id="energy" min="0" max="100" value="0"></meter><output id="energy-number"></output></label>
+          <label class="meter-row">Focus <meter id="focus" min="0" max="100" value="0"></meter><output id="focus-number"></output></label>
+          <label class="meter-row">Social <meter id="social" min="0" max="100" value="0"></meter><output id="social-number"></output></label>
+        </div>
+        <div class="memory-block"><h4>Top relationship</h4><p id="top-relationship"></p></div>
+        <div class="memory-block"><h4>Recent memories</h4><ol class="memory-list" id="memory-list"></ol></div>
+        <button class="locate" id="focus-citizen" type="button">Focus on map <span data-icon="arrow"></span></button>
+      </section>
+      <section class="card details" id="play-inspector" aria-labelledby="play-title" style="--district:#60f0d7" hidden>
+        <div class="detail-top"><span class="detail-icon" data-icon="map"></span><span class="mini">Street sandbox</span></div>
+        <h3 id="play-title">District visits</h3>
+        <ul id="district-stamps" class="district-stamps"></ul>
+        <div class="memory-block"><h4>Side gig</h4><div class="gig-status" id="gig-status"></div><button class="locate" type="button" id="gig-button">Start gig</button></div>
+        <div id="play-notice" role="status"></div>
       </section>
     </aside>
   </div>
@@ -184,7 +327,12 @@ const districts = [
 const $ = id => document.getElementById(id);
 document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 const canvas = $("skyline");
-const ctx = canvas.getContext("2d");
+const displayContext = canvas.getContext("2d");
+let ctx = displayContext;
+const terrain = document.createElement("canvas");
+let cachedTerrain = "", padX = 0, padY = 0, pixelRatio = 1;
+const isLight = ()=>document.documentElement.dataset.theme==="light";
+const tone = (dark,light)=>isLight()?light:dark;
 const map = $("map");
 const view = {zoom:1, x:0, y:0, width:0, height:0, unit:1};
 let selected = districts[0];
@@ -199,7 +347,7 @@ function buttonFor(district, className, markup, container) {
   button.className = className;
   button.style.setProperty("--district", district.color);
   button.innerHTML = markup;
-  button.addEventListener("click", () => select(district));
+  button.addEventListener("click", () => select(district,true));
   container.append(button);
   return button;
 }
@@ -210,8 +358,9 @@ districts.forEach(district => {
   districtButtons.set(district.id, buttonFor(district, "district", markup, $("directory")));
 });
 
-function select(district) {
+function select(district,show=false) {
   selected = district;
+  if(show && mode==="atlas") setDirectory("districts");
   for (const entry of districts) {
     const pressed = String(entry === district);
     pinButtons.get(entry.id).setAttribute("aria-pressed", pressed);
@@ -267,34 +416,38 @@ function path(points, fill, stroke, width=1) {
 }
 const outline = [[0,2],[2,0],[9,0],[11,2],[11,7],[9,9],[2,9],[0,7]];
 function drawIsland() {
-  path(outline.map(([x,y])=>point(x,y,-.27)), "#0d2333", "#236174", 1);
-  path(outline.map(([x,y])=>point(x,y)).concat([point(...outline[0])]), "#132637", "#457885", 1.1);
+  path(outline.map(([x,y])=>point(x,y,-.27)), tone("#0d2333","#63838b"), tone("#236174","#5d7a82"), 1);
+  path(outline.map(([x,y])=>point(x,y)).concat([point(...outline[0])]), tone("#132637","#a4a894"), tone("#457885","#879584"), 1.1);
   for (let y=1;y<9;y++) {
     const left=y<2?2-y:Math.max(0,y-7);
     const right=y<2?9+y:Math.min(11,18-y);
-    path([point(left,y,.01),point(right,y,.01)],null,y===4?"#397f87":"#25495d",y===4?1.2:.65);
+    path([point(left,y,.01),point(right,y,.01)],null,y===4?tone("#397f87","#677781"):tone("#25495d","#747e7c"),y===4?1.2:.65);
   }
   for (let x=1;x<11;x++) {
     const top=Math.max(0,2-x,x-9);
     const bottom=Math.min(9,7+x,18-x);
-    path([point(x,top,.01),point(x,bottom,.01)],null,x===6?"#4cadad":"#315467",x===6?1.25:.65);
+    path([point(x,top,.01),point(x,bottom,.01)],null,x===6?tone("#4cadad","#546c77"):tone("#315467","#7b8786"),x===6?1.25:.65);
   }
   for (let i=0;i<6;i++) {
     const x=3.4+i*.48;
-    path([point(x,8.95),point(x+.28,8.95),point(x+.28,9.75),point(x,9.75)],"#172b39","#61454e",.65);
+    path([point(x,8.95),point(x+.28,8.95),point(x+.28,9.75),point(x,9.75)],tone("#172b39","#ac927d"),tone("#61454e","#846b60"),.65);
   }
   for (let i=0;i<8;i++) {
     const y=3.15+i*.52;
-    path([point(9.85,y),point(10.63,y),point(10.63,y+.31),point(9.85,y+.31)],"#1b3b3a");
+    path([point(9.85,y),point(10.63,y),point(10.63,y+.31),point(9.85,y+.31)],tone("#1b3b3a","#799777"));
   }
 }
+function drawnHeight(building){
+  return map.dataset.mode==="play"?building.height*(building.landmark ? .76 : .62):building.height;
+}
 function drawBuilding(b) {
-  const {x,y,w,d,height,color,landmark,glint}=b;
+  const {x,y,w,d,color,landmark,glint}=b;
+  const height=drawnHeight(b);
   const x0=x-w/2,x1=x+w/2,y0=y-d/2,y1=y+d/2;
   const top=[point(x0,y0,height),point(x1,y0,height),point(x1,y1,height),point(x0,y1,height)];
-  path([top[1],top[2],point(x1,y1),point(x1,y0)],landmark?"#193e55":"#152d45");
-  path([top[2],top[3],point(x0,y1),point(x1,y1)],landmark?"#285568":"#214059");
-  path(top,landmark?"#315676":"#27445b",landmark?color+"a0":"#497086",landmark?1:.36);
+  path([top[1],top[2],point(x1,y1),point(x1,y0)],landmark?tone("#193e55","#608995"):tone("#152d45","#708991"));
+  path([top[2],top[3],point(x0,y1),point(x1,y1)],landmark?tone("#285568","#86a2aa"):tone("#214059","#97aeb2"));
+  path(top,landmark?tone("#315676","#ccd9d4"):tone("#27445b","#bfc9c4"),landmark?color+"a0":tone("#497086","#90a7a9"),landmark?1:.36);
   const columns=landmark?5:2;
   const floors=Math.ceil(height*7);
   for (let floor=1;floor<floors;floor++) {
@@ -303,9 +456,9 @@ function drawBuilding(b) {
       const fraction=(col+.23)/columns;
       const opacity=(floor*17+col*7+Math.floor(glint*101))%13;
       const alpha=opacity<4?"22":opacity<9?"75":"da";
-      path([point(x0+fraction*w,y1,z),point(x0+(fraction+.45/columns)*w,y1,z)],null,color+alpha,landmark?1.15:.7);
+      path([point(x0+fraction*w,y1,z),point(x0+(fraction+.45/columns)*w,y1,z)],null,tone(color+alpha,"#465f72"+alpha),landmark?1.15:.7);
       if (landmark || (floor+col)%3!==0) {
-        path([point(x1,y0+fraction*d,z),point(x1,y0+(fraction+.43/columns)*d,z)],null,color+(opacity>8?"9a":"3f"),landmark?.9:.56);
+        path([point(x1,y0+fraction*d,z),point(x1,y0+(fraction+.43/columns)*d,z)],null,tone(color,"#455c72")+(opacity>8?"9a":"3f"),landmark?.9:.56);
       }
     }
   }
@@ -322,7 +475,7 @@ function draw() {
   frame=0;
   const {width,height}=view;
   const sea=ctx.createRadialGradient(width*.49,height*.56,18,width*.49,height*.53,Math.max(width*.65,height*.72));
-  sea.addColorStop(0,"#122d45");sea.addColorStop(.55,"#0c1b30");sea.addColorStop(1,"#070e1c");
+  sea.addColorStop(0,tone("#122d45","#7eafbc"));sea.addColorStop(.55,tone("#0c1b30","#6397aa"));sea.addColorStop(1,tone("#070e1c","#477c92"));
   ctx.fillStyle=sea;ctx.fillRect(0,0,width,height);
   ctx.strokeStyle="#54759118";ctx.lineWidth=.55;
   ctx.beginPath();
@@ -335,11 +488,32 @@ function draw() {
     ctx.fillStyle=light>.57?"#6bb9d52e":"#4a78a225";
     ctx.fillRect(x*width,y*height,.5+length*4,.65);
   }
-  drawIsland();
-  buildings.forEach(drawBuilding);
+  const sceneKey=[width,height,view.zoom,pixelRatio,isLight(),map.dataset.mode].join("/");
+  if(sceneKey!==cachedTerrain){
+    const u=view.unit*view.zoom, terrainRatio=Math.min(1.4,pixelRatio);
+    padX=Math.ceil(Math.max(45,12*u-width*.49));
+    padY=Math.ceil(Math.max(45,8*u-height*.42));
+    terrain.width=Math.ceil((width+2*padX)*terrainRatio);
+    terrain.height=Math.ceil((height+2*padY)*terrainRatio);
+    ctx=terrain.getContext("2d");
+    ctx.setTransform(terrainRatio,0,0,terrainRatio,padX*terrainRatio,padY*terrainRatio);
+    const {x,y}=view;
+    view.x=0;view.y=0;
+    drawIsland();
+    if(map.dataset.mode==="play"){
+      ctx.setLineDash([3,4]);
+      path(loop.concat([loop[0]]).map(([x,y])=>point(x,y,.025)),null,tone("#78d8d68a","#3b536a9e"),1.15);
+      ctx.setLineDash([]);
+    }
+    buildings.forEach(drawBuilding);
+    view.x=x;view.y=y;
+    ctx=displayContext;
+    cachedTerrain=sceneKey;
+  }
+  ctx.drawImage(terrain,view.x-padX,view.y-padY,width+2*padX,height+2*padY);
   for (const district of districts) {
     const pin=pinButtons.get(district.id);
-    const [x,y]=point(district.x,district.y,district.height+.37);
+    const [x,y]=point(district.x,district.y,drawnHeight(district)+.37);
     pin.style.left=x+"px";
     pin.style.top=y+"px";
     pin.style.transform=x+pin.offsetWidth>width-10?"translate(calc(-100% + 11px), -50%)":"translate(-11px,-50%)";
@@ -350,9 +524,11 @@ function redraw() { if (!frame) frame=requestAnimationFrame(draw); }
 new ResizeObserver(() => {
   const {clientWidth:width,clientHeight:height}=map;
   if (!width || !height || !ctx) return;
-  const pixelRatio=Math.min(window.devicePixelRatio||1,2);
+  pixelRatio=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
-  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  displayContext.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  overlay.width=canvas.width;overlay.height=canvas.height;
+  gameCtx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
   view.width=width;view.height=height;
   view.unit=Math.min(width/24,height/15.8);
   redraw();
@@ -377,7 +553,7 @@ $("locate").addEventListener("click",()=>{
   redraw();
 });
 canvas.addEventListener("pointerdown",event=>{
-  if (!event.isPrimary || event.button!==0) return;
+  if (mode!=="atlas" || !event.isPrimary || event.button!==0) return;
   gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
   canvas.setPointerCapture(gesture.id);
   canvas.classList.add("dragging");
@@ -397,12 +573,968 @@ canvas.addEventListener("lostpointercapture",()=>{
 const navLinks=Array.from(document.querySelectorAll("nav a"));
 function updateNav() {
   const section=location.hash==="#districts"?"#districts":"#city";
+  if(section==="#districts"){
+    setMode("atlas");
+    setDirectory("districts");
+  }
   navLinks.forEach(link=>{
     if (link.hash===section) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
 }
 window.addEventListener("hashchange",updateNav);
+const PEOPLE = [
+  {id:"aarav",name:"Aarav",role:"Systems Architect",home:"tower",start:"tower",needs:[80,68,47]},
+  {id:"meera",name:"Meera",role:"Model Alignment Researcher",home:"chip",start:"chip",needs:[73,76,60]},
+  {id:"rohan",name:"Rohan",role:"Distributed Backend Engineer",home:"code",start:"chip",needs:[70,61,64]},
+  {id:"ananya",name:"Ananya",role:"Microgrid Energy Engineer",home:"leaf",start:"leaf",needs:[84,54,57]},
+  {id:"kabir",name:"Kabir",role:"Autonomous Port Logistics Lead",home:"waves",start:"waves",needs:[68,73,42]}
+];
+const districtById = Object.fromEntries(districts.map(district=>[district.id,district]));
+const peopleById = Object.fromEntries(PEOPLE.map(person=>[person.id,person]));
+const districtName = id=>districtById[id].name;
+const NEEDS = ["energy","focus","social"];
+const SAVE_KEY = "jarvis-living-city-v1";
+const FIRST_MINUTE = 8*60+15;
+const MINUTES_PER_SECOND = 4;
+const bounds = (value,min,max)=>Math.max(min,Math.min(max,value));
+const mix = (a,b,t)=>a+(b-a)*t;
+const ease = t=>t*t*(3-2*t);
+const formatNumber = new Intl.NumberFormat("en-US");
+
+const DISTRICT_LINES = {
+  "Jarvis Tower": {
+    solo: ["Checking citywide traffic telemetry from the upper deck.","Reviewing today's infrastructure handoffs at Jarvis Tower.","Watching the harbour lights settle across the skyline."],
+    work: ["Syncing routing tables across all five districts.","Mapping peak-hour bottlenecks before the next rush."]
+  },
+  "AI Labs": {
+    solo: ["Auditing evaluation logs in the quiet wing.","Comparing overnight safety benchmarks at AI Labs.","Sketching edge-case test scenarios on the glass wall."],
+    work: ["Trimming false positives from the latest test suite.","Documenting reproducible failure notes for the team."]
+  },
+  "Dev District": {
+    solo: ["Tracing a latency spike near the east gateway.","Grabbing filter coffee between deployment checks.","Cleaning up stale queues across the local cluster."],
+    work: ["Verifying rollback scripts before low-traffic hours.","Pairing service logs against morning request bursts."]
+  },
+  "Green Grid": {
+    solo: ["Taking ten quiet minutes beside the solar canopy.","Checking battery storage balance after cloud cover.","Walking the shaded walkway to reset focus."],
+    work: ["Smoothing feeder load between the tower and docks.","Logging inverter efficiency for the evening cycle."]
+  },
+  "Innovation Docks": {
+    solo: ["Watching autonomous barges clear the outer pier.","Catching the waterfront breeze to clear my head.","Checking crane timing along Innovation Docks."],
+    work: ["Testing dockside beacon handoffs in light fog.","Balancing cargo staging lanes for the night shift."]
+  }
+};
+const ENCOUNTER_TEMPLATES = {
+  stranger:[
+    "{a} and {b} traded quick notes outside {district}.",
+    "{a} asked {b} how things were holding up at {homeB}."
+  ],
+  coworker:[
+    "{a} and {b} compared shift timelines at {district}.",
+    "{a} flagged a bottleneck to {b}; they remembered meeting at {lastDistrict}."
+  ],
+  friend:[
+    "{a} laughed with {b} over tea at {district}, recalling {lastDistrict}.",
+    "{a} caught up with {b} at {district} before heading back toward {homeA}."
+  ]
+};
+const timeLines = {
+  Morning:["They talked over the morning handoff.","They compared plans for the first shift.","They made time before the morning rush."],
+  Afternoon:["They exchanged ideas during an afternoon break.","They checked who was on the afternoon shift.","They took a minute between afternoon tasks."],
+  Evening:["They wrapped up notes for the evening shift.","They compared plans for the trip home.","They paused at the end of the workday."],
+  Overnight:["They kept the conversation quiet during the night shift.","They checked what could wait until morning.","They talked while the streets were quiet."]
+};
+const relationshipLines = {
+  stranger:["","They introduced themselves.","They learned a little about each other's work."],
+  coworker:["","They agreed to share an update after the next handoff.","They followed up on a loose end from an earlier shift."],
+  friend:["","They made plans to meet again.","They exchanged a familiar joke."]
+};
+
+function timeAt(elapsed){
+  const total=FIRST_MINUTE+Math.floor(elapsed*MINUTES_PER_SECOND);
+  const minutes=total%1440, hour=Math.floor(minutes/60);
+  return {total,day:Math.floor(total/1440)+1,hour,clock:String(hour).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0"),
+    phase:hour<6?"Overnight":hour<12?"Morning":hour<17?"Afternoon":hour<22?"Evening":"Overnight"};
+}
+function tierFor(affinity){return affinity>=45?"friend":affinity>=15?"coworker":"stranger";}
+function pairKey(a,b){return [a,b].sort().join(":");}
+function currentDistrict(citizen){return citizen.trip?null:citizen.district;}
+function needValues(values){return Object.fromEntries(NEEDS.map((key,index)=>[key,values[index]]));}
+
+function freshCity(){
+  return {version:1,elapsed:0,theme:"night",rate:1,
+    citizens:PEOPLE.map((person,index)=>({id:person.id,district:person.start,needs:needValues(person.needs),
+      decisionIn:6+index*.68,trip:null,resting:false,memories:[],chat:null})),
+    pairs:{},recentLines:[],credits:0,visits:[]};
+}
+function loadCity(){
+  const fresh=freshCity();
+  try {
+    const parsed=JSON.parse(localStorage.getItem(SAVE_KEY));
+    const validId=id=>Object.hasOwn(districtById,id);
+    const validNumber=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
+    const validMemory=memory=>memory && validNumber(memory.at,0,1e9) && typeof memory.text==="string" && memory.text.length<=400;
+    const validTrip=trip=>trip===null||(trip&&validId(trip.to)&&validNumber(trip.left,0,20)&&validNumber(trip.duration,.1,20)&&trip.left<=trip.duration);
+    if(parsed?.version!==1 || !validNumber(parsed.elapsed,0,1e8) || !Array.isArray(parsed.citizens) ||
+      parsed.citizens.length!==PEOPLE.length || !parsed.pairs || Array.isArray(parsed.pairs) || typeof parsed.pairs!=="object" ||
+      !parsed.citizens.every((citizen,index)=>citizen?.id===PEOPLE[index].id&&validId(citizen.district)&&
+        NEEDS.every(key=>validNumber(citizen.needs?.[key],0,100))&&validNumber(citizen.decisionIn,0,11)&&validTrip(citizen.trip)&&
+        Array.isArray(citizen.memories)&&citizen.memories.length<=15&&citizen.memories.every(validMemory))) return fresh;
+    const pairs={};
+    for(let i=0;i<PEOPLE.length;i++){
+      for(let j=i+1;j<PEOPLE.length;j++){
+        const key=pairKey(PEOPLE[i].id,PEOPLE[j].id), pair=parsed.pairs[key];
+        if(pair&&validNumber(pair.affinity,-100,100)&&validId(pair.lastDistrict)&&validNumber(pair.lastAt,0,1e8)){
+          pairs[key]={affinity:pair.affinity,lastDistrict:pair.lastDistrict,lastAt:pair.lastAt,together:!!pair.together};
+        }
+      }
+    }
+    return {...fresh,elapsed:parsed.elapsed,theme:parsed.theme==="light"?"light":"night",rate:parsed.rate===3?3:1,
+      credits:Number.isSafeInteger(parsed.credits)&&parsed.credits>=0?parsed.credits:0,
+      visits:Array.isArray(parsed.visits)?[...new Set(parsed.visits.filter(validId))]:[],
+      citizens:parsed.citizens.map(citizen=>({...citizen,resting:!!citizen.resting,chat:null})),pairs,
+      recentLines:Array.isArray(parsed.recentLines)?parsed.recentLines.filter(line=>typeof line==="string"&&line.length<=400).slice(-5):[]};
+  } catch {
+    return fresh;
+  }
+}
+let city=loadCity();
+function saveCity(){
+  try {localStorage.setItem(SAVE_KEY,JSON.stringify(city));} catch {}
+}
+addEventListener("pagehide",saveCity);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) saveCity();
+});
+
+function remember(citizen,text){
+  citizen.memories.push({at:timeAt(city.elapsed).total,text});
+  if(citizen.memories.length>15) citizen.memories.shift();
+}
+function encounterLine(first,second,district,pair,phase){
+  const tier=tierFor(pair?.affinity??0);
+  const pool=[];
+  const name=districtName(district);
+  const lastDistrict=pair?districtName(pair.lastDistrict):name;
+  for(const [a,b] of [[first,second],[second,first]]){
+    const fields={a:a.name,b:b.name,district:name,lastDistrict,homeA:districtName(a.home),homeB:districtName(b.home)};
+    const templates=[...ENCOUNTER_TEMPLATES[tier]];
+    if(pair) templates.push("{a} remembered seeing {b} at {lastDistrict} when they crossed paths at {district}.");
+    for(const template of templates){
+      for(const timing of timeLines[phase]){
+        for(const closing of relationshipLines[tier]){
+          const line=template.replace(/\{(\w+)\}/g,(_,key)=>fields[key])+" "+timing+(closing?" "+closing:"");
+          if(!city.recentLines.includes(line)) pool.push(line);
+        }
+      }
+    }
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function citizenActivity(citizen,person){
+  if(citizen.trip) return "walk";
+  const hour=timeAt(city.elapsed).hour;
+  if(citizen.district===person.home){
+    if(citizen.resting || hour<7 || hour>=21) return "rest";
+    if(citizen.needs.focus>=32 && hour<18 && citizen.needs.energy>=39) return "work";
+  }
+  if(citizen.district==="leaf" || citizen.district==="waves") return "break";
+  return "solo";
+}
+function chooseDistrict(citizen,person){
+  const {hour}=timeAt(city.elapsed);
+  const night=hour<6||hour>=22, workHours=hour>=8&&hour<18;
+  const low=NEEDS.reduce((a,b)=>citizen.needs[b]<citizen.needs[a]?b:a);
+  const candidates=districts.map(district=>{
+    let score=Math.random()*13-(district.id!==citizen.district?7+distance(district,districtById[citizen.district])*.9:0);
+    const home=district.id===person.home;
+    const restorative=district.id==="leaf"||district.id==="waves";
+    if(home) score+=(workHours?26:night?56:12)+(100-citizen.needs.energy)*(low==="energy"?.92:.3);
+    if(restorative && (!home || !workHours)) score+=(100-citizen.needs.focus)*(low==="focus"?1.12:.59)+(hour>=17&&hour<22?10:0);
+    if(home && (citizen.resting||citizen.needs.energy<32)) score+=68;
+    for(const other of city.citizens){
+      if(other===citizen || currentDistrict(other)!==district.id) continue;
+      const affinity=city.pairs[pairKey(citizen.id,other.id)]?.affinity??0;
+      score+=6+(100-citizen.needs.social)*(low==="social"?.66:.3)+Math.max(0,affinity)*.35;
+    }
+    return {district,score};
+  });
+  return candidates.reduce((a,b)=>a.score>=b.score?a:b).district;
+}
+function peopleStep(dt){
+  city.elapsed+=dt;
+  const phase=timeAt(city.elapsed).phase;
+  for(const citizen of city.citizens){
+    const person=peopleById[citizen.id];
+    if(citizen.needs.energy<41) citizen.resting=true;
+    if(citizen.needs.energy>76) citizen.resting=false;
+    if(citizen.trip){
+      citizen.trip.left=Math.max(0,citizen.trip.left-dt);
+      if(citizen.trip.left===0){
+        citizen.district=citizen.trip.to;
+        citizen.trip=null;
+      }
+    }
+    const current=currentDistrict(citizen);
+    const company=current&&city.citizens.some(other=>other!==citizen&&currentDistrict(other)===current);
+    const activity=citizenActivity(citizen,person);
+    const drift={
+      energy:activity==="rest"?3.15:activity==="work"?-1:activity==="walk"?-1.18:-.26,
+      focus:activity==="work"?-1.65:activity==="break"?3.85:activity==="rest"?1.17:-.21,
+      social:company?2.5:-1.28
+    };
+    for(const key of NEEDS) citizen.needs[key]=bounds(citizen.needs[key]+drift[key]*dt,0,100);
+    citizen.decisionIn=Math.max(0,citizen.decisionIn-dt);
+    if(!citizen.trip&&citizen.decisionIn===0){
+      citizen.decisionIn=6+Math.random()*4;
+      const next=chooseDistrict(citizen,person);
+      if(next.id!==citizen.district){
+        const duration=bounds(distance(next,districtById[citizen.district])*.83,1.6,6.6);
+        citizen.trip={to:next.id,duration,left:duration};
+      }
+    }
+  }
+  for(let i=0;i<city.citizens.length;i++){
+    for(let j=i+1;j<city.citizens.length;j++){
+      const a=city.citizens[i],b=city.citizens[j];
+      const key=pairKey(a.id,b.id), pair=city.pairs[key], current=currentDistrict(a);
+      if(!current || currentDistrict(b)!==current){
+        if(pair) pair.together=false;
+        continue;
+      }
+      if(!pair || !pair.together || city.elapsed-pair.lastAt>=15+(i+j)*1.2){
+        const text=encounterLine(peopleById[a.id],peopleById[b.id],current,pair,phase);
+        const newAffinity=bounds((pair?.affinity??0)+5+Math.floor(Math.random()*5),-100,100);
+        city.pairs[key]={affinity:newAffinity,lastDistrict:current,lastAt:city.elapsed,together:true};
+        city.recentLines.push(text);
+        if(city.recentLines.length>5) city.recentLines.shift();
+        for(const citizen of [a,b]){
+          remember(citizen,text);
+          citizen.chat={text,until:city.elapsed+3.8};
+          citizen.needs.social=bounds(citizen.needs.social+4,0,100);
+        }
+      }
+    }
+  }
+}
+function citizenPosition(citizen){
+  const start=districtById[citizen.district];
+  if(!citizen.trip) return {x:start.x,y:start.y};
+  const end=districtById[citizen.trip.to], progress=ease(1-citizen.trip.left/citizen.trip.duration);
+  return {x:mix(start.x,end.x,progress),y:mix(start.y,end.y,progress)};
+}
+function citizenStatus(citizen){
+  if(citizen.trip) return "Walking to "+districtName(citizen.trip.to)+".";
+  if(citizen.chat?.until>city.elapsed) return citizen.chat.text;
+  const activity=citizenActivity(citizen,peopleById[citizen.id]);
+  if(activity==="rest") return "Resting at home and recovering energy.";
+  const lines=DISTRICT_LINES[districtName(citizen.district)][activity==="work"?"work":"solo"];
+  return lines[(Math.floor(city.elapsed/8)+PEOPLE.findIndex(person=>person.id===citizen.id))%lines.length];
+}
+const gates = {
+  tower:{x:6.05,y:4.95},chip:{x:2.3,y:5.12},code:{x:8.9,y:2.46},
+  leaf:{x:9.68,y:6.54},waves:{x:4.42,y:8.55}
+};
+const loop = [[6,5],[4,5],[2.3,5],[2.3,3],[3.5,3],[3.5,2.45],[8.9,2.45],[9.7,2.45],
+  [9.7,6.54],[8.65,6.54],[8.65,8.45],[4.42,8.45],[4.42,7],[6,7]];
+const roadSegments=loop.map(([x,y],index)=>{
+  const [nextX,nextY]=loop[(index+1)%loop.length];
+  return {x,y,nextX,nextY,size:Math.hypot(nextX-x,nextY-y),heading:Math.atan2(nextY-y,nextX-x)};
+});
+const roadLength=roadSegments.reduce((sum,part)=>sum+part.size,0);
+function onRoad(progress){
+  let remaining=(progress%roadLength+roadLength)%roadLength;
+  for(const part of roadSegments){
+    if(remaining<=part.size) return {x:mix(part.x,part.nextX,remaining/part.size),y:mix(part.y,part.nextY,remaining/part.size),heading:part.heading};
+    remaining-=part.size;
+  }
+  return onRoad(0);
+}
+const vehicles = [
+  {name:"Shuttle",color:"#84b9f9",maxSpeed:2.12,acceleration:1.8,turnRate:2.7},
+  {name:"Courier van",color:"#f7ad72",maxSpeed:2.55,acceleration:2.5,turnRate:3.1},
+  {name:"Dock hauler",color:"#b0cb86",maxSpeed:1.85,acceleration:1.4,turnRate:2.15},
+  {name:"Sport coupe",color:"#f585a5",maxSpeed:3.24,acceleration:3.75,turnRate:3.75}
+];
+const gigs = {
+  tower:{name:"Rooftop relay",pay:55,time:24,stops:[
+    {x:6.05,y:4.91,z:4.18,label:"Collect the rooftop relay via the lift",action:true},
+    {x:7.18,y:5.58,label:"Bring the relay to the service gate"}]},
+  chip:{name:"Prototype calibration",pay:75,time:35,drive:true,stops:[
+    {x:2.3,y:4.05,label:"Drive through the lab checkpoint"},
+    {x:3.5,y:3.01,label:"Drive through the test straight"},
+    {x:5.55,y:2.45,label:"Pass the final calibration gate"}]},
+  code:{name:"Express courier",pay:60,time:27,stops:[
+    {x:8,y:3.55,label:"Collect the courier case"},
+    {x:6.1,y:4.98,label:"Drop it at the tower gate"}]},
+  leaf:{name:"Battery pod swap",pay:50,time:23,stops:[
+    {x:10.37,y:5.65,label:"Pick up a charged pod"},
+    {x:8.77,y:6.64,label:"Swap the pod at the west substation"}]},
+  waves:{name:"Fast cargo run",pay:65,time:30,stops:[
+    {x:4.51,y:9.47,label:"Collect cargo at the outer pier"},
+    {x:5.88,y:7.98,label:"Deliver to the staging lane"}]}
+};
+const keys=new Set();
+const STEP=1/120;
+const play=newPlay();
+function newPlay(){
+  const cars=Array.from({length:10},(_,index)=>{
+    const progress=roadLength*(index+.5)/8;
+    const parked=index>=8;
+    const point=parked?(index===8?{x:5.51,y:5.42,heading:-.4}:{x:8.3,y:2.91,heading:.15}):onRoad(progress);
+    return {...point,progress,traffic:!parked,taken:false,type:vehicles[index%vehicles.length],speed:0};
+  });
+  return {player:{x:6.05,y:5.34,heading:-1.57,stamina:100},cars,vehicle:null,drivers:[],patrols:[],
+    elapsed:0,heat:0,heatAt:-10,hiddenFor:0,caughtFor:0,zone:null,checkpoint:null,gig:null,notice:"",
+    noticeUntil:0,hornAt:-10,dashUntil:0,roofUntil:0,speed:0,bumpContact:false,sideSteps:new Map()};
+}
+function resetPlay(){Object.assign(play,newPlay());}
+function freePosition(x,y){
+  x=bounds(x,.18,10.82);
+  y=bounds(y,.18,9.45);
+  if(y>8.92 && x>=3.32 && x<=6.15) return {x,y};
+  y=Math.min(8.88,y);
+  if(x+y<2.04) x=2.04-y;
+  if(x-y>8.91) x=8.91+y;
+  if(y-x>6.91) x=y-6.91;
+  if(x+y>17.91) x=17.91-y;
+  return {x,y};
+}
+function closestGate(position){
+  return districts.reduce((best,district)=>distance(position,gates[district.id])<distance(position,gates[best.id])?district:best);
+}
+function currentGate(){
+  const closest=closestGate(play.player);
+  return distance(play.player,gates[closest.id])<.82?closest:null;
+}
+function notify(message){
+  play.notice=message;
+  play.noticeUntil=play.elapsed+5;
+}
+function setHeat(reason){
+  if(play.elapsed-play.heatAt<1.45) return;
+  play.heatAt=play.elapsed;
+  play.heat=Math.min(3,play.heat+1);
+  play.hiddenFor=0;
+  const nearby=closestGate(play.player);
+  const text=reason+" near "+nearby.name+".";
+  for(const citizen of city.citizens){
+    if(distance(play.player,streetCitizen(citizen))<2.65) remember(citizen,text);
+  }
+  notify(text+" Heat "+play.heat+"/3.");
+  const count=play.heat===1?1:2;
+  while(play.patrols.length<count){
+    let nearest=0, best=Infinity;
+    for(let i=0;i<loop.length;i++){
+      const gap=distance(play.player,{x:loop[i][0],y:loop[i][1]});
+      if(gap<best){best=gap;nearest=i;}
+    }
+    const site=loop[(nearest+2+play.patrols.length*2)%loop.length];
+    play.patrols.push({x:site[0],y:site[1],heading:0,type:{color:"#94ddff"}});
+  }
+  saveCity();
+}
+function lineClear(a,b){
+  const samples=Math.ceil(distance(a,b)*4);
+  for(let sample=1;sample<samples;sample++){
+    const x=mix(a.x,b.x,sample/samples),y=mix(a.y,b.y,sample/samples);
+    if(buildings.some(item=>item.height>.63&&Math.abs(x-item.x)<item.w*.52&&Math.abs(y-item.y)<item.d*.52)) return false;
+  }
+  return true;
+}
+function clearHeat(){
+  play.heat=0;
+  play.patrols.length=0;
+  play.hiddenFor=play.caughtFor=0;
+}
+function patrolStep(dt){
+  if(!play.heat) return;
+  let spotted=false, pinned=false;
+  for(const unit of play.patrols){
+    const gap=distance(unit,play.player);
+    if(gap<3.2&&lineClear(unit,play.player)) spotted=true;
+    if(gap<.45&&Math.abs(play.speed)<.2) pinned=true;
+    const target=gap<4||lineClear(unit,play.player)?play.player:gates[closestGate(play.player).id];
+    unit.heading=Math.atan2(target.y-unit.y,target.x-unit.x);
+    if(gap>.22){
+      const speed=(1.28+play.heat*.22)*dt;
+      Object.assign(unit,freePosition(unit.x+Math.cos(unit.heading)*speed,unit.y+Math.sin(unit.heading)*speed));
+    }
+  }
+  play.hiddenFor=spotted?0:play.hiddenFor+dt;
+  play.caughtFor=pinned?play.caughtFor+dt:0;
+  if(play.caughtFor>=3){
+    leaveVehicle();
+    Object.assign(play.player,{x:6.05,y:5.34,stamina:100});
+    const fine=Math.min(city.credits,25);
+    city.credits-=fine;
+    clearHeat();
+    notify("Returned to Jarvis Tower. Fine $"+fine+".");
+    saveCity();
+  } else if(play.hiddenFor>=20){
+    clearHeat();
+    notify("Patrol lost. Heat cleared.");
+  }
+}
+function nearestCar(){
+  return play.cars.filter(car=>!car.taken&&distance(play.player,car)<.62)
+    .sort((a,b)=>distance(play.player,a)-distance(play.player,b))[0];
+}
+function leaveVehicle(){
+  if(!play.vehicle) return;
+  const car=play.vehicle;
+  car.taken=false;
+  car.speed=0;
+  Object.assign(play.player,freePosition(car.x+Math.cos(car.heading+Math.PI/2)*.45,car.y+Math.sin(car.heading+Math.PI/2)*.45));
+  play.speed=0;
+  play.vehicle=null;
+}
+function gigCheckpoint(){
+  return play.gig?.spec.stops[play.gig.index];
+}
+function advanceGig(){
+  if(!play.gig) return;
+  play.gig.index++;
+  if(play.gig.index===play.gig.spec.stops.length){
+    const {name,pay}=play.gig.spec;
+    city.credits+=pay;
+    play.gig=null;
+    notify(name+" complete · +$"+pay);
+    saveCity();
+  }
+}
+function streetInteract(){
+  if(mode!=="play"||!running) return;
+  const checkpoint=gigCheckpoint();
+  if(checkpoint?.action&&distance(play.player,checkpoint)<.57&&!play.vehicle){
+    play.roofUntil=play.elapsed+1.45;
+    advanceGig();
+    notify("Rooftop pickup secured. Deliver it to the service gate.");
+    return;
+  }
+  if(play.vehicle){
+    leaveVehicle();
+    return;
+  }
+  const car=nearestCar();
+  if(!car) return;
+  if(car.traffic){
+    play.drivers.push({x:car.x+.16,y:car.y+.14,heading:0,
+      target:gates[districts.filter(district=>district.id!==closestGate(car).id).sort((a,b)=>distance(car,gates[b.id])-distance(car,gates[a.id]))[0].id]});
+    setHeat("Saw someone take a "+car.type.name.toLowerCase());
+  }
+  car.traffic=false;
+  play.vehicle=car;
+  car.taken=true;
+  car.speed=0;
+  Object.assign(play.player,{x:car.x,y:car.y,heading:car.heading});
+}
+function streetCitizen(citizen){
+  const position=citizenPosition(citizen), step=play.sideSteps.get(citizen.id);
+  if(!step||play.elapsed>=step.until) return position;
+  const strength=Math.min(1,(step.until-play.elapsed)*1.22);
+  return {x:position.x+step.x*strength,y:position.y+step.y*strength};
+}
+function streetPulse(){
+  if(mode!=="play"||!running) return;
+  if(play.vehicle){
+    if(play.elapsed-play.hornAt<.85) return;
+    play.hornAt=play.elapsed;
+    for(const citizen of [...city.citizens,...play.drivers]){
+      const position=citizen.id?streetCitizen(citizen):citizen;
+      const gap=distance(play.player,position);
+      if(gap>=2.08) continue;
+      const angle=gap>.025?Math.atan2(position.y-play.player.y,position.x-play.player.x):play.player.heading+Math.PI/2;
+      const x=Math.cos(angle)*.53,y=Math.sin(angle)*.53;
+      if(citizen.id) play.sideSteps.set(citizen.id,{x,y,until:play.elapsed+2.2});
+      else Object.assign(citizen,freePosition(citizen.x+x,citizen.y+y));
+    }
+    notify("Horn · nearby pedestrians stepped aside.");
+  } else if(play.player.stamina>=16&&play.elapsed>=play.dashUntil+.38){
+    play.player.stamina-=16;
+    play.dashUntil=play.elapsed+.27;
+  }
+}
+function toggleGig(){
+  if(mode!=="play"||!running) return;
+  if(play.gig){
+    play.gig=null;
+    notify("Gig cancelled.");
+    return;
+  }
+  const gate=currentGate();
+  if(!gate) return;
+  play.gig={spec:gigs[gate.id],index:0,started:play.elapsed};
+  notify(play.gig.spec.name+" started.");
+}
+function inputVector(){
+  const horizontal=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
+  const vertical=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"));
+  const normal=Math.hypot(horizontal,vertical)*Math.SQRT2;
+  return normal?{x:(horizontal+vertical)/normal,y:(vertical-horizontal)/normal}:null;
+}
+function movePlayer(dt){
+  const p=play.player,input=inputVector();
+  if(play.vehicle){
+    const car=play.vehicle;
+    if(input){
+      const desired=Math.atan2(input.y,input.x);
+      let error=Math.atan2(Math.sin(desired-car.heading),Math.cos(desired-car.heading));
+      car.heading+=bounds(error,-car.type.turnRate*dt,car.type.turnRate*dt);
+    }
+    const target=input?car.type.maxSpeed:0;
+    car.speed+=bounds(target-car.speed,-4.8*dt,car.type.acceleration*dt);
+    const before={x:car.x,y:car.y};
+    Object.assign(car,freePosition(car.x+Math.cos(car.heading)*car.speed*dt,car.y+Math.sin(car.heading)*car.speed*dt));
+    if(distance(before,car)<car.speed*dt*.25) car.speed*=.64;
+    play.speed=car.speed;
+    Object.assign(p,{x:car.x,y:car.y,heading:car.heading});
+    p.stamina=bounds(p.stamina+18*dt,0,100);
+    return;
+  }
+  if(input) p.heading=Math.atan2(input.y,input.x);
+  const sprint=input&&p.stamina>1&&(keys.has("ShiftLeft")||keys.has("ShiftRight"));
+  const dash=play.dashUntil>play.elapsed;
+  const speed=dash?4.65:input?sprint?2.45:1.55:0;
+  p.stamina=bounds(p.stamina+(sprint?-27:17)*dt,0,100);
+  Object.assign(p,freePosition(p.x+Math.cos(p.heading)*speed*dt,p.y+Math.sin(p.heading)*speed*dt));
+  play.speed=speed;
+}
+function streetStep(dt){
+  play.elapsed+=dt;
+  movePlayer(dt);
+  for(const car of play.cars){
+    if(car.traffic){
+      car.progress+=dt*car.type.maxSpeed*.43;
+      Object.assign(car,onRoad(car.progress));
+    }
+  }
+  for(const driver of play.drivers){
+    driver.heading=Math.atan2(driver.target.y-driver.y,driver.target.x-driver.x);
+    const speed=dt*1.43;
+    Object.assign(driver,freePosition(driver.x+Math.cos(driver.heading)*speed,driver.y+Math.sin(driver.heading)*speed));
+  }
+  play.drivers=play.drivers.filter(driver=>distance(driver,driver.target)>.21);
+  const zone=currentGate();
+  if(zone && !city.visits.includes(zone.id)){
+    city.visits.push(zone.id);
+    notify("Visited "+zone.name+".");
+    saveCity();
+  }
+  play.zone=zone?.id??null;
+  const bump=!!play.vehicle&&play.speed>1.15&&
+    (city.citizens.some(citizen=>distance(play.player,streetCitizen(citizen))<.28)||
+      play.drivers.some(driver=>distance(play.player,driver)<.27));
+  if(bump&&!play.bumpContact) setHeat("Saw a driver bump a pedestrian");
+  play.bumpContact=bump;
+  if(zone&&play.checkpoint!==zone.id&&play.vehicle&&play.speed>2.25){
+    setHeat("Saw a driver speed through the checkpoint");
+  }
+  play.checkpoint=zone?.id??null;
+  if(play.gig){
+    const {spec,started}=play.gig;
+    if(play.elapsed-started>=spec.time){
+      play.gig=null;
+      notify("Time ran out. Return to a district to try again.");
+    } else {
+      const checkpoint=gigCheckpoint();
+      if(!checkpoint.action&&(!spec.drive||play.vehicle)&&distance(play.player,checkpoint)<.56) advanceGig();
+    }
+  }
+  patrolStep(dt);
+}
+const citizenButtons=new Map();
+const citizenMarkers=new Map();
+const citizenRows=new Map();
+let selectedCitizen=PEOPLE[0].id;
+let directoryView="citizens";
+let mode="atlas";
+let running=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+let atlasView={x:0,y:0,zoom:1};
+let lastMemories="";
+let lastStep;
+let debt=0;
+let interfaceAt=0;
+let savedAt=0;
+let previousClock="";
+const overlay=$("game-canvas");
+const gameCtx=overlay.getContext("2d");
+const side=$("districts");
+
+for(const person of PEOPLE){
+  const district=districtById[person.home];
+  const marker=document.createElement("button");
+  marker.type="button";
+  marker.className="citizen-marker";
+  marker.style.setProperty("--district",district.color);
+  marker.dataset.name=person.name;
+  marker.textContent=person.name[0];
+  marker.setAttribute("aria-label","Inspect "+person.name+" on map");
+  marker.addEventListener("click",()=>openCitizen(person.id,true));
+  $("citizen-pins").append(marker);
+  citizenMarkers.set(person.id,marker);
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="district";
+  button.style.setProperty("--district",district.color);
+  const badge=document.createElement("span"), body=document.createElement("span");
+  const name=document.createElement("b"), sub=document.createElement("small"), arrow=document.createElement("span");
+  badge.className="district-icon citizen-icon";badge.textContent=person.name[0];
+  name.textContent=person.name;
+  sub.textContent=person.role;
+  arrow.className="chevron";arrow.innerHTML=icon("chevron");
+  body.append(name,sub);
+  button.append(badge,body,arrow);
+  button.addEventListener("click",()=>openCitizen(person.id,false));
+  $("citizen-directory").append(button);
+  citizenButtons.set(person.id,button);
+  citizenRows.set(person.id,sub);
+}
+function selectedProfile(){return city.citizens.find(citizen=>citizen.id===selectedCitizen);}
+function setText(element,value){if(element.textContent!==value) element.textContent=value;}
+function setDirectory(value){
+  directoryView=value;
+  $("directory-citizens").setAttribute("aria-pressed",String(value==="citizens"));
+  $("directory-districts").setAttribute("aria-pressed",String(value==="districts"));
+  $("citizen-directory").hidden=value!=="citizens";
+  $("directory").hidden=value!=="districts";
+  $("citizen-inspector").hidden=value!=="citizens"||mode==="play";
+  $("district-inspector").hidden=value!=="districts"||mode==="play";
+  $("play-inspector").hidden=mode!=="play";
+}
+function openCitizen(id,fromMap){
+  selectedCitizen=id;
+  setDirectory("citizens");
+  if(mode==="play") setMode("atlas");
+  refreshInspector();
+  if(fromMap&&matchMedia("(max-width:700px)").matches) $("citizen-inspector").scrollIntoView({block:"nearest"});
+}
+function timestamp(total){
+  const minutes=total%1440;
+  return "Day "+(Math.floor(total/1440)+1)+" · "+String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+}
+function refreshInspector(){
+  const citizen=selectedProfile(), person=peopleById[citizen.id];
+  for(const other of city.citizens){
+    const selected=other.id===citizen.id&&directoryView==="citizens"&&mode==="atlas";
+    citizenMarkers.get(other.id).setAttribute("aria-pressed",String(selected));
+    citizenButtons.get(other.id).setAttribute("aria-pressed",String(selected));
+    setText(citizenRows.get(other.id),other.trip?"Walking to "+districtName(other.trip.to):districtName(other.district));
+  }
+  const section=$("citizen-inspector");
+  section.style.setProperty("--district",districtById[person.home].color);
+  setText($("citizen-initial"),person.name[0]);
+  setText($("citizen-name"),person.name);
+  setText($("citizen-role"),person.role);
+  setText($("citizen-place"),citizen.trip?districtName(citizen.district)+" → "+districtName(citizen.trip.to):districtName(citizen.district));
+  setText($("citizen-status"),citizenStatus(citizen));
+  for(const key of NEEDS){
+    const value=Math.round(citizen.needs[key]);
+    $(key).value=value;
+    setText($(key+"-number"),String(value));
+  }
+  const top=PEOPLE.map(other=>({other,pair:city.pairs[pairKey(citizen.id,other.id)]}))
+    .filter(item=>item.pair).sort((a,b)=>b.pair.affinity-a.pair.affinity)[0];
+  setText($("top-relationship"),top?top.other.name+" · "+tierFor(top.pair.affinity)+" · "+top.pair.affinity+"/100":"No encounters yet.");
+  const memories=citizen.memories.slice(-5).reverse();
+  const signature=JSON.stringify([citizen.id,memories]);
+  if(signature!==lastMemories){
+    lastMemories=signature;
+    const list=$("memory-list");
+    list.replaceChildren();
+    if(!memories.length){
+      const item=document.createElement("li");
+      item.textContent="No memories yet.";
+      list.append(item);
+    }
+    for(const memory of memories){
+      const item=document.createElement("li"), time=document.createElement("time");
+      time.textContent=timestamp(memory.at);
+      item.append(time,document.createTextNode(memory.text));
+      list.append(item);
+    }
+  }
+}
+function projectCitizens(){
+  if(!view.width) return;
+  const groups=new Map();
+  for(const citizen of city.citizens){
+    const at=currentDistrict(citizen);
+    if(!at) continue;
+    if(!groups.has(at)) groups.set(at,[]);
+    groups.get(at).push(citizen.id);
+  }
+  for(const citizen of city.citizens){
+    const position=mode==="play"?streetCitizen(citizen):citizenPosition(citizen);
+    const [x,y]=point(position.x,position.y,.09);
+    const group=groups.get(currentDistrict(citizen))??[];
+    const angle=group.indexOf(citizen.id)*Math.PI*2/group.length+.37;
+    const radius=group.length>1?Math.max(16,group.length*4.8):0;
+    const pinX=x+(radius?Math.cos(angle)*radius:0), pinY=y+19+(radius?Math.sin(angle)*radius:0);
+    const marker=citizenMarkers.get(citizen.id);
+    marker.style.transform="translate("+pinX.toFixed(2)+"px,"+pinY.toFixed(2)+"px) translate(-50%,-50%)";
+    marker.style.visibility=pinX<9||pinX>view.width-9||pinY<9||pinY>view.height-9?"hidden":"visible";
+  }
+}
+function setTheme(theme){
+  city.theme=theme;
+  document.documentElement.dataset.theme=theme;
+  $("theme-toggle").setAttribute("aria-pressed",String(theme==="night"));
+  redraw();
+}
+function setRunning(value){
+  running=value;
+  $("simulation-toggle").textContent=value?"Pause":"Play simulation";
+  keys.clear();
+  debt=0;
+  if(!value) saveCity();
+  refreshInterface();
+}
+function setRate(value){
+  city.rate=value;
+  for(const rate of [1,3]) $("speed-"+rate).setAttribute("aria-pressed",String(rate===value));
+}
+function setMode(value){
+  if(mode===value) return;
+  keys.clear();
+  if(value==="play"){
+    atlasView={x:view.x,y:view.y,zoom:view.zoom};
+    setZoom(1.22);
+  } else {
+    view.x=atlasView.x;
+    view.y=atlasView.y;
+    setZoom(atlasView.zoom);
+  }
+  mode=value;
+  map.dataset.mode=value;
+  overlay.hidden=value!=="play";
+  $("play-hud").hidden=value!=="play";
+  $("play-actions").hidden=value!=="play";
+  $("mode-atlas").setAttribute("aria-pressed",String(value==="atlas"));
+  $("mode-play").setAttribute("aria-pressed",String(value==="play"));
+  setText($("map-caption"),value==="atlas"?"5 CITIZENS":"STREET SANDBOX");
+  setText($("map-help"),value==="atlas"?"DRAG TO PAN · SELECT A CITIZEN OR DISTRICT":"E / F TO INTERACT · SPACE TO HONK OR DASH");
+  setDirectory(directoryView);
+  redraw();
+  refreshInterface();
+}
+function refreshPlay(){
+  const zone=play.zone?districtName(play.zone):"Near "+closestGate(play.player).name;
+  setText($("play-location"),zone);
+  setText($("play-travel"),play.vehicle?play.vehicle.type.name+" · "+Math.round(play.speed*15)+" km/h":"On foot");
+  setText($("play-credits"),"$"+formatNumber.format(city.credits));
+  setText($("play-heat"),"★".repeat(play.heat)+"☆".repeat(3-play.heat));
+  $("play-heat").setAttribute("aria-label","Heat "+play.heat+" of 3");
+  $("play-stamina").value=Math.round(play.player.stamina);
+  const stamp=$("district-stamps");
+  const fingerprint=city.visits.join(",");
+  if(stamp.dataset.visits!==fingerprint){
+    stamp.dataset.visits=fingerprint;
+    stamp.replaceChildren();
+    for(const district of districts){
+      const li=document.createElement("li"), state=document.createElement("b");
+      const visited=city.visits.includes(district.id);
+      state.textContent=visited?"Visited":"Unvisited";
+      state.classList.toggle("visited",visited);
+      li.append(document.createTextNode(district.name),state);
+      stamp.append(li);
+    }
+  }
+  const gate=currentGate();
+  if(play.gig){
+    const checkpoint=gigCheckpoint(), left=Math.ceil(play.gig.spec.time-(play.elapsed-play.gig.started));
+    setText($("gig-status"),play.gig.spec.name+" · "+(play.gig.index+1)+"/"+play.gig.spec.stops.length+" · "+left+" s. "+checkpoint.label+(checkpoint.action?" (E / F).":"."));
+  } else {
+    setText($("gig-status"),gate?gigs[gate.id].name+" · $"+gigs[gate.id].pay+" reward.":"Approach a district to take a gig.");
+  }
+  setText($("gig-button"),play.gig?"Cancel gig":"Start gig");
+  $("gig-button").disabled=!running||!gate&&!play.gig;
+  const checkpoint=gigCheckpoint();
+  const roof=checkpoint?.action&&!play.vehicle&&distance(play.player,checkpoint)<.57;
+  const near=nearestCar();
+  setText($("interact"),roof?"Use lift":play.vehicle?"Exit "+play.vehicle.type.name:near?"Enter "+near.type.name:"Enter / Exit");
+  $("interact").disabled=!running||!roof&&!near&&!play.vehicle;
+  setText($("play-notice"),play.elapsed<play.noticeUntil?play.notice:"");
+}
+function refreshInterface(){
+  const time=timeAt(city.elapsed);
+  if(previousClock!==time.clock){
+    previousClock=time.clock;
+    $("clock").value=time.clock;
+    setText($("day-label"),"Day "+time.day+" · "+time.phase);
+  }
+  refreshInspector();
+  if(mode==="play") refreshPlay();
+}
+function followCamera(dt){
+  if(!view.width) return;
+  const [x,y]=point(play.player.x,play.player.y,.08);
+  const wx=view.width*.48, wy=view.height*.52;
+  const desiredX=bounds(view.x+wx-x,-view.width*.62,view.width*.62);
+  const desiredY=bounds(view.y+wy-y,-view.height*.6,view.height*.6);
+  const strength=1-Math.exp(-dt*7);
+  const nextX=mix(view.x,desiredX,strength), nextY=mix(view.y,desiredY,strength);
+  if(Math.abs(nextX-view.x)+Math.abs(nextY-view.y)>.025){
+    view.x=nextX;
+    view.y=nextY;
+    redraw();
+  }
+}
+
+function shape(points,fill,stroke,width=1){
+  gameCtx.beginPath();
+  gameCtx.moveTo(...points[0]);
+  points.slice(1).forEach(point=>gameCtx.lineTo(...point));
+  if(fill){gameCtx.closePath();gameCtx.fillStyle=fill;gameCtx.fill();}
+  if(stroke){gameCtx.lineWidth=width;gameCtx.strokeStyle=stroke;gameCtx.stroke();}
+}
+function disc(x,y,radius,fill,stroke){
+  gameCtx.beginPath();
+  gameCtx.arc(x,y,radius,0,Math.PI*2);
+  if(fill){gameCtx.fillStyle=fill;gameCtx.fill();}
+  if(stroke){gameCtx.strokeStyle=stroke;gameCtx.lineWidth=1.5;gameCtx.stroke();}
+}
+function carShape(car){
+  const halfLength=car.type.name==="Dock hauler"?.34:.27, halfWide=.145;
+  const local=(x,y,z)=>point(car.x+x*Math.cos(car.heading)-y*Math.sin(car.heading),car.y+x*Math.sin(car.heading)+y*Math.cos(car.heading),z);
+  const corners = z=>[local(-halfLength,-halfWide,z),local(halfLength,-halfWide,z),local(halfLength,halfWide,z),local(-halfLength,halfWide,z)];
+  const top=corners(.23), bottom=corners(.045);
+  shape([top[0],top[1],bottom[1],bottom[0]],"#25323b","#0c1724");
+  shape([top[1],top[2],bottom[2],bottom[1]],"#354956","#0c1724");
+  shape([top[2],top[3],bottom[3],bottom[2]],"#243a48","#0c1724");
+  shape(top,car.type.color,"#172633",.8);
+  shape([local(-.08,-.11,.25),local(.08,-.11,.25),local(.08,.11,.25),local(-.08,.11,.25)],"#253750",null);
+  const [x,y]=local(halfLength,-.075,.21);
+  disc(x,y,1.3,"#fff0c7");
+}
+function drawStreet(){
+  gameCtx.clearRect(0,0,view.width,view.height);
+  for(const district of districts){
+    const position=gates[district.id], [x,y]=point(position.x,position.y,.022);
+    disc(x,y,3.5,city.visits.includes(district.id)?district.color:null,district.color);
+  }
+  for(const car of [...play.cars,...play.patrols].sort((a,b)=>a.x+a.y-b.x-b.y)) carShape(car);
+  for(const driver of play.drivers){
+    const [x,y]=point(driver.x,driver.y,.15);
+    disc(x,y,4,"#ffdba8","#312b29");
+  }
+  for(const unit of play.patrols){
+    const [x,y]=point(unit.x,unit.y,.27);
+    disc(x,y,2.9,Math.floor(play.elapsed*9)%2?"#fb6590":"#82dbff");
+  }
+  const stop=gigCheckpoint();
+  if(stop){
+    const [x,y]=point(stop.x,stop.y,stop.z??.18);
+    disc(x,y,7+Math.sin(play.elapsed*8),null,"#ffd485");
+    disc(x,y,3.25,"#ffd485");
+    if(stop.z){
+      const ground=point(stop.x,stop.y,.03);
+      shape([[x,y],ground],null,"#fee5a095",1);
+      disc(...ground,5,null,"#ffd485");
+    }
+  }
+  const [x,y]=point(play.player.x,play.player.y,play.roofUntil>play.elapsed?4.18:play.vehicle ? .3 : .19);
+  if(play.vehicle){
+    disc(x,y,10,null,"#b2fcea");
+  } else {
+    disc(x,y,7,"#f1fbff","#074c4a");
+    const aim=point(play.player.x+Math.cos(play.player.heading)*.27,play.player.y+Math.sin(play.player.heading)*.27,.19);
+    shape([[x,y],aim],null,"#08685f",2);
+  }
+  const pulse=play.elapsed-play.hornAt;
+  if(pulse<.53){
+    disc(x,y,10+pulse*view.unit*2.4,null,"#ffd78c");
+  }
+}
+
+$("directory-citizens").addEventListener("click",()=>setDirectory("citizens"));
+$("directory-districts").addEventListener("click",()=>setDirectory("districts"));
+$("focus-citizen").addEventListener("click",()=>{
+  setZoom(Math.max(1.5,view.zoom));
+  const location=citizenPosition(selectedProfile()), [x,y]=point(location.x,location.y,.12);
+  view.x+=view.width*.45-x;
+  view.y+=view.height*.43-y;
+  if(matchMedia("(max-width:700px)").matches) map.scrollIntoView({block:"center"});
+  redraw();
+});
+$("mode-atlas").addEventListener("click",()=>setMode("atlas"));
+$("mode-play").addEventListener("click",event=>{setMode("play");event.currentTarget.blur();});
+$("simulation-toggle").addEventListener("click",()=>setRunning(!running));
+for(const rate of [1,3]){
+  $("speed-"+rate).addEventListener("click",()=>{setRate(rate);saveCity();});
+}
+$("theme-toggle").addEventListener("click",()=>{setTheme(city.theme==="night"?"light":"night");saveCity();});
+$("reset-city").addEventListener("click",()=>{
+  if(!confirm("Reset citizen memories, relationships, district visits, and credits?")) return;
+  const {theme,rate}=city;
+  city=freshCity();
+  setTheme(theme);
+  setRate(rate);
+  resetPlay();
+  openCitizen(PEOPLE[0].id,false);
+  refreshInterface();
+  saveCity();
+});
+$("interact").addEventListener("click",streetInteract);
+$("gig-button").addEventListener("click",toggleGig);
+$("touch-honk").addEventListener("click",streetPulse);
+const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ShiftLeft","ShiftRight"]);
+addEventListener("keydown",event=>{
+  if(mode!=="play"||!running||event.altKey||event.ctrlKey||event.metaKey) return;
+  if(moveKeys.has(event.code)){
+    event.preventDefault();
+    keys.add(event.code);
+  }
+  if(event.repeat) return;
+  if(event.code==="KeyE"||event.code==="KeyF") streetInteract();
+  if(event.code==="Space"){
+    event.preventDefault();
+    streetPulse();
+  }
+});
+addEventListener("keyup",event=>keys.delete(event.code));
+addEventListener("blur",()=>keys.clear());
+for(const button of document.querySelectorAll("[data-key]")){
+  button.addEventListener("pointerdown",event=>{
+    button.setPointerCapture(event.pointerId);
+    keys.add(button.dataset.key);
+  });
+  for(const event of ["pointerup","pointercancel","lostpointercapture"]) button.addEventListener(event,()=>keys.delete(button.dataset.key));
+}
+
+function animate(now){
+  const dt=lastStep===undefined?0:Math.min(.05,(now-lastStep)/1000);
+  lastStep=now;
+  if(running){
+    debt+=dt;
+    while(debt>=STEP){
+      peopleStep(STEP*city.rate);
+      if(mode==="play") streetStep(STEP);
+      debt-=STEP;
+    }
+  }
+  if(mode==="play"){
+    followCamera(dt);
+    drawStreet();
+  }
+  projectCitizens();
+  if(now-interfaceAt>=210){
+    refreshInterface();
+    interfaceAt=now;
+  }
+  if(now-savedAt>=2400){
+    if(running) saveCity();
+    savedAt=now;
+  }
+  requestAnimationFrame(animate);
+}
+setTheme(city.theme);
+setRate(city.rate);
+setDirectory(location.hash==="#districts"?"districts":"citizens");
+setRunning(running);
+projectCitizens();
+requestAnimationFrame(animate);
 updateNav();
 select(selected);
 setZoom(1);
