@@ -4,7 +4,7 @@ export const grid = 25;
 const boxGeometry = new THREE.BoxGeometry();
 const treeGeometry = new THREE.IcosahedronGeometry(1, 1);
 const materialCache = new Map();
-const shades = ["#9aabb0", "#b3a898", "#7b9fae", "#c3b9a7", "#85a9a0", "#9e98ae"];
+const shades = ["#92aebc", "#d5ae9d", "#7eacb8", "#d4c5a7", "#9ab9a5", "#b4a2c0"];
 const districtPalette = { tower: 2, chip: 5, code: 0, leaf: 4, waves: 1 };
 
 export function material(color, glow = 0) {
@@ -140,24 +140,100 @@ function streets(scene) {
   batch(scene,boxGeometry,material("#dbe0d2"),edges);
 }
 
+function addSky(scene,hour) {
+  const daylight=hour>=7 && hour<17;
+  const dark=hour>=20.2 || hour<5.6;
+  const color=value=>new THREE.Color(value);
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(355,24,14),new THREE.ShaderMaterial({
+    side:THREE.BackSide, depthWrite:false,
+    uniforms:{
+      top:{value:color(dark?"#212d56":daylight?"#68a0be":"#5d6caa")},
+      horizon:{value:color(dark?"#625272":daylight?"#edd5ba":"#efa17e")},
+      sand:{value:color(dark?"#4b4463":daylight?"#c6b49e":"#dd8d84")},
+      dusk:{value:dark?0:daylight?.25:1}
+    },
+    vertexShader:`
+      varying vec3 vDirection;
+      void main(){
+        vDirection=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+      }
+    `,
+    fragmentShader:`
+      uniform vec3 top;
+      uniform vec3 horizon;
+      uniform vec3 sand;
+      uniform float dusk;
+      varying vec3 vDirection;
+      void main(){
+        vec3 direction=normalize(vDirection);
+        float height=direction.y;
+        vec3 sky=mix(horizon,top,smoothstep(-0.03,0.56,height));
+        sky=mix(sky,sand,smoothstep(0.005,0.22,-height));
+        float glow=max(dot(direction,normalize(vec3(-0.23,0.115,-0.97))),0.0);
+        sky+=dusk*(pow(glow,45.0)*vec3(0.20,0.073,0.039)+smoothstep(0.9989,0.9992,glow)*vec3(.87,.55,.23));
+        float cloud=sin(direction.x*24.0+height*19.0)*sin(direction.z*28.0);
+        sky+=smoothstep(0.76,1.0,cloud)*smoothstep(0.05,0.15,height)*(1.0-smoothstep(0.16,0.28,height))*vec3(.12,.07,.08);
+        gl_FragColor=vec4(sky,1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  }));
+  sky.position.set(135,0,120);
+  sky.renderOrder=-10;
+  scene.add(sky);
+}
+
+function palms(scene,buildings){
+  const geometry=new THREE.BufferGeometry();
+  const vertices=[];
+  const trunks=[];
+  const points=[];
+  for(let i=0;i<15;i++) points.push([(.85+i*.66)*grid,8.89*grid]);
+  for(let i=0;i<6;i++) points.push([(1.9+i*1.37)*grid,7.88*grid]);
+  for(const [x,z] of points){
+    if(buildings.some(b=>Math.abs(b.x-x)<b.w/2+.46&&Math.abs(b.z-z)<b.d/2+.46)) continue;
+    const height=3.75+(Math.sin(x)*.5+.5)*1.36;
+    trunks.push([x,height/2,z,.16,height,.16]);
+    for(let leaf=0;leaf<7;leaf++){
+      const a=leaf/7*Math.PI*2+x*.11;
+      const dx=Math.cos(a), dz=Math.sin(a), length=1.42+(leaf%3)*.25;
+      const mid=[x+dx*length*.51,height+.43,z+dz*length*.51];
+      const base=[x,height-.12,z];
+      const end=[x+dx*length,height-.61,z+dz*length];
+      const wingA=[mid[0]+dz*.34,mid[1]-.16,mid[2]-dx*.34];
+      const wingB=[mid[0]-dz*.34,mid[1]-.16,mid[2]+dx*.34];
+      vertices.push(...base,...wingA,...mid,...base,...mid,...wingB,...mid,...wingA,...end,...mid,...end,...wingB);
+    }
+  }
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geometry.computeVertexNormals();
+  scene.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color:"#547a68",side:THREE.DoubleSide})));
+  batch(scene,boxGeometry,material("#887e69"),trunks);
+}
+
 export function makeStreetScene(outline, rawBuildings, hour) {
   const scene=new THREE.Scene();
   const sun=Math.max(0,Math.sin(Math.PI*(hour-6)/13));
-  const day=sun>.16;
-  scene.background=new THREE.Color(day?sun>.6?"#95b8c7":"#c5ae9a":"#233647");
-  scene.fog=new THREE.FogExp2(scene.background,day?.0047:.0061);
-  scene.add(new THREE.HemisphereLight(day?"#e0f0f9":"#aac6ef",day?"#aca38b":"#566674",day?2.0:1.19));
-  const sunlight=new THREE.DirectionalLight(day?"#ffe1b7":"#afc9ec",day?2.2:.76);
+  const day=sun>.22 && hour<18;
+  const sunset=hour>=17 && hour<20.2;
+  scene.background=new THREE.Color("#675a83");
+  scene.fog=new THREE.FogExp2(sunset?"#cb8f94":day?"#b4aeb0":"#484661",day?.0038:.0047);
+  addSky(scene,hour);
+  scene.add(new THREE.HemisphereLight(day?"#d8e8f2":"#b8b5eb",sunset?"#de8c82":day?"#aca38b":"#65778b",day?1.92:1.28));
+  const sunlight=new THREE.DirectionalLight(sunset?"#ffd3a0":day?"#ffe6c1":"#c0b5ed",day?2.18:sunset?1.86:.8);
   sunlight.position.set(-90,77,26);
   scene.add(sunlight);
-  box(scene,"#3a677a",130,-1.52,100,1600,.17,1600);
+  box(scene,sunset?"#54758b":"#3a687b",130,-1.52,100,1600,.17,1600);
   land(scene,outline,-.21,"#566d70");
   land(scene,outline,0,"#939a8d");
   land(scene,mainland,-.02,"#788d74");
   streets(scene);
 
   const trees=[], trunks=[], roofs=[], entryFrames=[], doors=[], doorDetails=[], lamps=[];
-  const dayKey=day?"#c4ebd9":"#5ae8ce";
+  const awnings=[[],[],[]];
+  const dayKey=day?"#c4ebd9":"#6ce4db";
   const cachedFacades=new Map();
   const buildings=rawBuildings.map((building,index)=>{
     const x=building.x*grid, z=building.y*grid;
@@ -177,12 +253,25 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     doorDetails.push([x,1.36,front+frontDir*.19,.045,2.68,.038]);
     doorDetails.push([x-.18,1.05,front+frontDir*.21,.11,.07,.06],[x+.18,1.05,front+frontDir*.21,.11,.07,.06]);
     lamps.push([x,2.97,front+frontDir*.19,1.68,.13,.13]);
+    if(z>grid*7.5 && !building.landmark){
+      const bucket=awnings[index%awnings.length];
+      bucket.push([x,3.02,front+frontDir*.58,w*.88,.14,1.22]);
+      bucket.push([x,Math.min(h-.2,4.05),front+frontDir*.083,w*.9,.115,.12]);
+    }
     if(building.landmark){
-      plaque(scene,building.name,x,3.89,front+.12,Math.min(w*.84,7.8),"#8ee5d4","PUBLIC ENTRY");
+      const tint=building.color??"#8ee5d4";
+      plaque(scene,building.name,x,3.89,front+.12,Math.min(w*.84,7.8),tint,"PUBLIC ENTRY");
+      box(scene,material(tint,.76),x,3.36,front+1.71,Math.min(w*.8,5.5),.105,.08);
+      if(h>13){
+        box(scene,material(tint,.65),x,h-.33,front+.077,w*.91,.12,.1);
+        box(scene,material(tint,.48),x-w*.46,h*.62,front+.085,.12,h*.7,.12);
+      }
       box(scene,"#5c757d",x,3.23,front+.87,Math.min(w*.8,5.5),.17,1.72);
     }
     return {...building,x,z,w,d,h,frontDir,doorZ:front+frontDir*1.2};
   });
+  palms(scene,buildings);
+  awnings.forEach((entries,i)=>batch(scene,boxGeometry,material(["#ff9b85","#82d3c1","#c2a1d3"][i],.35),entries));
   batch(scene,boxGeometry,material("#c2ccc4"),roofs);
   batch(scene,boxGeometry,material("#879294"),entryFrames);
   batch(scene,boxGeometry,material("#2b555d"),doors);
@@ -195,6 +284,11 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     for(const side of [-1,1]) box(scene,"#a2aaa0",x+side*3.19,.38,9.32*grid,.1,.78,22);
   }
   box(scene,"#b7ad94",4.95*grid,.025,8.8*grid,86,.05,5.1);
+  for(const [x,text,tint] of [[3.55,"HARBOUR WALK","#ffd09a"],[5.67,"JARVIS MARINA","#ff85ac"]]){
+    box(scene,"#72909a",x*grid,1.69,8.87*grid,.14,3.36,.12);
+    const sign=plaque(scene,text,x*grid,2.74,8.87*grid-.12,3.9,tint);
+    sign.rotation.y=Math.PI;
+  }
   for(let i=0;i<29;i++){
     const x=(1.1+(i%14)*.655)*grid, z=(i<14?8.75:6.85)*grid;
     if(buildings.some(b=>Math.abs(b.x-x)<b.w/2+1.1 && Math.abs(b.z-z)<b.d/2+1.1)) continue;

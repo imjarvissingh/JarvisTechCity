@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { box, grid, mainland, makeStreetScene, material } from "./street-scene.js";
 import { makeInterior } from "./interiors.js";
+import { makeArcadeBike, makeRider, makeSportsCar, courierJobs } from "./arcade.js";
 
 const $ = id => document.getElementById(id);
 const { districts, buildings: rawBuildings, outline } = CityLayout;
 const args = new URLSearchParams(location.search);
-const requestedMinute = Number(args.get("minute") ?? 1065);
+const requestedMinute = Number(args.get("minute") ?? 1110);
 const minute = Number.isFinite(requestedMinute) ? Math.min(1439,Math.max(0,Math.floor(requestedMinute))) : 1065;
 const hour = minute/60;
 const time = String(Math.floor(hour)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
@@ -42,6 +43,11 @@ function startGame() {
   let speed=0;
   let pitch=0;
   let mounted=true;
+  let driving=false;
+  let chaseCamera=true;
+  let parkedCar={x:6*grid-1.6,z:5*grid+4.41,yaw:0};
+  let job=null;
+  let finishedJob=null;
   let parked=null;
   let started=false;
   let interior=null;
@@ -54,6 +60,17 @@ function startGame() {
   let drag=null;
   const keys=new Set();
   const dialog=$("places");
+  const jobsDialog=$("jobs");
+  const inMenu=()=>dialog.open||jobsDialog.open;
+  let credits=0;
+  let bestTimes={};
+  try {
+    const save=JSON.parse(localStorage.getItem("jarvis-after-hours-1")??"null");
+    if(save && Number.isSafeInteger(save.credits) && save.credits>=0) credits=save.credits;
+    if(save?.bestTimes && typeof save.bestTimes==="object") bestTimes=save.bestTimes;
+  } catch {
+    // Keep the current session playable when browser storage is unavailable.
+  }
   const map=$("mini");
   const mapCtx=map.getContext("2d");
   const controls=$("bike-toggle");
@@ -78,23 +95,18 @@ function startGame() {
   box(handlebars,material("#97eed6",.44),0,.106,0,.08,.009,.068);
   for(const x of [-.29,.29]) box(handlebars,"#5f6e72",x,.017,-.055,.105,.023,.055);
 
-  const parkedBike = new THREE.Group();
-  const darkBike=material("#213338");
-  const frameBike=material("#388a76");
-  const tyre=new THREE.TorusGeometry(.31,.04,8,24);
-  for(const x of [-.54,.54]){
-    const wheel=new THREE.Mesh(tyre,darkBike);
-    wheel.position.set(x,.34,0);
-    parkedBike.add(wheel);
-    box(parkedBike,"#86989a",x,.34,0,.58,.022,.023);
-  }
-  box(parkedBike,frameBike,0,.47,0,1.03,.063,.067);
-  box(parkedBike,frameBike,.08,.65,0,.63,.067,.066);
-  box(parkedBike,frameBike,.38,.56,0,.07,.5,.066);
-  box(parkedBike,darkBike,-.14,.79,0,.25,.08,.14);
-  box(parkedBike,darkBike,.48,.86,0,.07,.046,.49);
+  const {bike:parkedBike}=makeArcadeBike();
   street.add(parkedBike);
   parkedBike.visible=false;
+  const {bike:playerBike,wheels:playerWheels}=makeArcadeBike();
+  playerBike.add(makeRider());
+  street.add(playerBike);
+  const playerCar=makeSportsCar();
+  street.add(playerCar);
+  const dashCam=new THREE.Group();
+  box(dashCam,"#ef8a75",0,-.54,-1.27,1.57,.14,1.03);
+  box(dashCam,"#283c46",0,-.39,-.57,1.55,.2,.42);
+  camera.add(dashCam);
 
   const waypoint=new THREE.Group();
   box(waypoint,material("#71ead2",.74),0,.014,0,1.06,.023,1.06);
@@ -158,16 +170,17 @@ function startGame() {
       !buildings.some(building=>obstacle(x,z,r,building));
   }
   function move(dt) {
-    if(keys.has("KeyA") || keys.has("ArrowLeft")) position.yaw+=dt*(mounted?1.75:2.15);
-    if(keys.has("KeyD") || keys.has("ArrowRight")) position.yaw-=dt*(mounted?1.75:2.15);
+    const steer=Number(keys.has("KeyA") || keys.has("ArrowLeft"))-Number(keys.has("KeyD") || keys.has("ArrowRight"));
+    const turn=driving?1.2+Math.min(.39,Math.abs(speed)*.05):mounted?1.7:2.15;
+    position.yaw+=dt*steer*turn;
     const forward=keys.has("KeyW") || keys.has("ArrowUp");
     const reverse=keys.has("KeyS") || keys.has("ArrowDown");
     const braking=keys.has("Space");
-    const target=braking?0:forward?(mounted?8.42:3.05):reverse?(mounted?-2.2:-2.1):0;
-    const easing=braking?12:mounted?(target===0?1.65:2.9):9;
+    const target=braking?0:forward?(driving?15:mounted?9.7:3.05):reverse?(driving?-4.35:mounted?-2.55:-2.1):0;
+    const easing=braking?12:driving?(target===0?2.12:1.85):mounted?(target===0?1.65:2.9):9;
     speed=THREE.MathUtils.lerp(speed,target,1-Math.exp(-easing*dt));
     if(Math.abs(speed)<.025) speed=0;
-    const radius=mounted?.47:.31;
+    const radius=driving?.98:mounted?.47:.31;
     const x=position.x-Math.sin(position.yaw)*speed*dt;
     const z=position.z-Math.cos(position.yaw)*speed*dt;
     if(passable(x,position.z,radius)) position.x=x;
@@ -190,6 +203,15 @@ function startGame() {
       return interior.terminals.find(terminal=>Math.hypot(terminal.x-position.x,terminal.z-position.z)<1.78)??null;
     }
     if(Math.abs(speed)>3.8) return null;
+    if(job){
+      const stop=job.stops[job.index];
+      if(Math.hypot(stop.place.x-position.x,stop.place.z-position.z)<4.1){
+        return {label:stop.place.name, action:"job"};
+      }
+    }
+    if(!driving && parkedCar && Math.hypot(parkedCar.x-position.x,parkedCar.z-position.z)<2.85){
+      return {label:"Harbour Roadster",action:"drive"};
+    }
     let nearest=null;
     let best=3.3;
     for(const building of buildings){
@@ -216,12 +238,27 @@ function startGame() {
     updateHud();
   }
   function interact(){
-    if(!started || dialog.open) return;
+    if(!started || inMenu()) return;
     const target=findNearby();
     if(!target) return;
-    if(target.action==="enter"){
+    if(target.action==="job"){
+      advanceJob();
+    } else if(target.action==="drive"){
+      if(mounted) parked={...position};
+      position={...parkedCar};
+      parkedCar=null;
+      mounted=false;
+      driving=true;
+      speed=0;
+      pitch=0;
+      announce("Driving Harbour Roadster");
+      updateHud();
+    } else if(target.action==="enter"){
       returnPosition=outsideDoor(target.building);
-      if(mounted){
+      if(driving){
+        parkedCar={...position};
+        driving=false;
+      } else if(mounted){
         parked={...returnPosition};
         mounted=false;
       }
@@ -245,8 +282,20 @@ function startGame() {
     }
   }
   function toggleBike(){
-    if(!started || interior || dialog.open) return;
-    if(mounted){
+    if(!started || interior || inMenu()) return;
+    if(driving){
+      if(Math.abs(speed)>1.4) return;
+      driving=false;
+      parkedCar={...position};
+      const offsets=[Math.PI/2,-Math.PI/2,Math.PI,0];
+      for(const offset of offsets){
+        const angle=position.yaw+offset;
+        const x=position.x+1.68*Math.sin(angle);
+        const z=position.z+1.68*Math.cos(angle);
+        if(passable(x,z,.31)){position={...position,x,z};break;}
+      }
+      announce("Roadster parked");
+    } else if(mounted){
       if(Math.abs(speed)>1.4) return;
       mounted=false;
       parked={...position};
@@ -262,6 +311,48 @@ function startGame() {
   function districtAt(x,z){
     return districts.reduce((best,district)=>
       Math.hypot(x-district.x*grid,z-district.y*grid)<Math.hypot(x-best.x*grid,z-best.y*grid)?district:best);
+  }
+  function updateJobHud(){
+    $("job-panel").hidden=!job&&!finishedJob;
+    textAt("cancel-job",job?"Cancel job":"Dismiss");
+    if(job){
+      const next=job.stops[job.index];
+      textAt("job-status","STOP "+(job.index+1)+" / "+job.stops.length);
+      textAt("job-name",job.name);
+      textAt("job-objective",next.verb+" · "+next.place.name);
+    } else if(finishedJob){
+      textAt("job-status","JOB COMPLETE");
+      textAt("job-name",finishedJob.name);
+      textAt("job-objective","+"+finishedJob.pay+" credits · "+finishedJob.seconds+" s");
+    }
+  }
+  function beginJob(entry){
+    const stops=entry.stops.map(stop=>({...stop,place:destinations.find(place=>place.id===stop.place)}));
+    job={...entry,stops,index:0,began:performance.now()};
+    finishedJob=null;
+    setDestination(stops[0].place);
+    updateJobHud();
+    jobsDialog.close();
+  }
+  function advanceJob(){
+    job.index++;
+    if(job.index<job.stops.length){
+      setDestination(job.stops[job.index].place);
+    } else {
+      const seconds=Math.max(1,Math.round((performance.now()-job.began)/1000));
+      finishedJob={name:job.name,pay:job.pay,seconds};
+      credits+=job.pay;
+      bestTimes[job.id]=Math.min(seconds,bestTimes[job.id]??Infinity);
+      try {
+        localStorage.setItem("jarvis-after-hours-1",JSON.stringify({credits,bestTimes}));
+      } catch {
+        // Completion and credits are still available until the page closes.
+      }
+      job=null;
+      setDestination(null);
+      announce(finishedJob.name+" complete. Earned "+finishedJob.pay+" credits.");
+    }
+    updateJobHud();
   }
   function setDestination(destination){
     routeTarget=destination;
@@ -281,27 +372,27 @@ function startGame() {
     textAt("location-detail",interiorFor?
       interiorFor.name+" · "+(indoorLevel==="office"?"Level 32":"Ground floor"):
       (position.z>8.58*grid?"Harbour waterfront":"Street level"));
-    textAt("mode",interior?"INDOORS":mounted?"CYCLING":"ON FOOT");
-    const kph=mounted?Math.round(Math.abs(speed)*3.6):0;
+    textAt("mode",interior?"INDOORS":driving?"DRIVING":mounted?"CYCLING":"ON FOOT");
+    const kph=mounted||driving?Math.round(Math.abs(speed)*3.6):0;
     if($("pace").dataset.speed!==String(kph)){
       $("pace").dataset.speed=kph;
       $("pace").firstChild.nodeValue=kph+" ";
     }
     const bikeDistance=parked?Math.round(Math.hypot(position.x-parked.x,position.z-parked.z)):0;
     controls.hidden=!!interior;
-    controls.disabled=!started || (mounted?Math.abs(speed)>1.4:!parked || bikeDistance>3);
-    const bikeText=mounted?"Park bike":bikeDistance<=3?"Mount bike":"Bike "+bikeDistance+" m away";
+    controls.disabled=!started || (mounted||driving?Math.abs(speed)>1.4:!parked || bikeDistance>3);
+    const bikeText=driving?"Park car":mounted?"Park bike":bikeDistance<=3?"Mount bike":"Bike "+bikeDistance+" m away";
     if(controls.firstChild.nodeValue!==bikeText+" ") controls.firstChild.nodeValue=bikeText+" ";
     parkedBike.visible=!!parked && !interior;
     if(parked){
       parkedBike.position.set(parked.x+.82,.05,parked.z);
-      parkedBike.rotation.y=parked.yaw+Math.PI/2;
+      parkedBike.rotation.y=parked.yaw;
     }
     nearby=findNearby();
     actionPanel.hidden=!started || !nearby;
     if(nearby){
       textAt("action-name",nearby.label);
-      interactionLabel.textContent={enter:mounted?"Park and enter":"Enter", office:"Take lift",
+      interactionLabel.textContent={enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
         lobby:"Take lift", exit:"Exit"}[nearby.action];
     }
     const from=interiorFor??position;
@@ -336,6 +427,9 @@ function startGame() {
     if(parked){
       mapCtx.fillStyle="#edd09f";mapCtx.fillRect(x(parked.x/grid)-2,z(parked.z/grid)-2,4,4);
     }
+    if(parkedCar){
+      mapCtx.fillStyle="#ff8d9d";mapCtx.fillRect(x(parkedCar.x/grid)-2,z(parkedCar.z/grid)-2,4,4);
+    }
     mapCtx.save();
     mapCtx.translate(x(origin.x/grid),z(origin.z/grid));mapCtx.rotate(-position.yaw);
     mapCtx.beginPath();mapCtx.moveTo(0,-6.1);mapCtx.lineTo(4.4,5);mapCtx.lineTo(0,3.25);mapCtx.lineTo(-4.4,5);mapCtx.closePath();
@@ -364,15 +458,47 @@ function startGame() {
   function render(now) {
     const dt=lastFrame===undefined?0:Math.min(.18,(now-lastFrame)/1000);
     lastFrame=now;
-    if(started && !dialog.open){
+    if(started && !inMenu()){
       const substeps=Math.max(1,Math.ceil(dt/.04));
       for(let substep=0;substep<substeps;substep++) move(dt/substeps);
       if(!interior) updateVehicles(dt);
     }
-    camera.rotation.set(pitch,position.yaw,0,"YXZ");
+    const thirdPerson=!interior && chaseCamera && (mounted||driving);
     const motion=reducedMotion?0:Math.sin(tripTime*5.4)*Math.min(.017,Math.abs(speed)*.002);
-    camera.position.set(position.x,(mounted?1.83:1.66)+(interior?0:motion),position.z);
-    handlebars.visible=mounted && !interior;
+    if(!started){
+      camera.position.set(111,11.3,254);
+      camera.lookAt(148,11.5,112);
+    } else if(thirdPerson){
+      const forwardX=-Math.sin(position.yaw), forwardZ=-Math.cos(position.yaw);
+      const followDistance=driving?6.75:5.3;
+      let distance=followDistance;
+      for(let step=.65;step<=followDistance;step+=.42){
+        const x=position.x-forwardX*step,z=position.z-forwardZ*step;
+        if(buildings.some(building=>obstacle(x,z,.23,building))){
+          distance=Math.max(.36,step-.42);
+          break;
+        }
+      }
+      camera.position.set(position.x-forwardX*distance,(driving?2.8:2.47)+motion,position.z-forwardZ*distance);
+      camera.lookAt(position.x+forwardX*5,1.65+pitch*6,position.z+forwardZ*5);
+    } else {
+      camera.rotation.set(pitch,position.yaw,0,"YXZ");
+      camera.position.set(position.x,(driving?1.34:mounted?1.83:1.66)+(interior?0:motion),position.z);
+    }
+    handlebars.visible=mounted && !interior && !thirdPerson;
+    dashCam.visible=driving && !interior && !thirdPerson;
+    playerBike.visible=started && mounted && !interior && thirdPerson;
+    playerBike.position.set(position.x,.065,position.z);
+    playerBike.rotation.y=position.yaw;
+    const steer=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
+    playerBike.rotation.z=reducedMotion?0:steer*Math.min(.19,Math.abs(speed)*.022);
+    for(const wheel of playerWheels) wheel.rotation.x-=speed*dt*2.7;
+    playerCar.visible=!interior&&(driving?thirdPerson:!!parkedCar);
+    const carPose=driving?position:parkedCar;
+    if(carPose){
+      playerCar.position.set(carPose.x,.056,carPose.z);
+      playerCar.rotation.y=carPose.yaw;
+    }
     diamond.rotation.y+=dt;
     if(now-lastHud>60){
       updateHud();
@@ -393,7 +519,13 @@ function startGame() {
     const query=$("place-search").value.trim().toLowerCase();
     const list=$("place-list");
     list.replaceChildren();
-    if(routeTarget && !query){
+    if(job){
+      const message=document.createElement("p");
+      message.textContent="Finish or cancel the current courier job to set a different destination.";
+      list.append(message);
+    }
+    let shown=0;
+    if(routeTarget && !query && !job){
       const clear=document.createElement("button");
       clear.type="button";clear.textContent="Clear destination";
       clear.addEventListener("click",()=>{setDestination(null);dialog.close();});
@@ -407,10 +539,19 @@ function startGame() {
       const detail=document.createElement("small");
       entry.type="button";entry.textContent=place.name;
       detail.textContent=description;entry.append(detail);
-      entry.addEventListener("click",()=>{setDestination(place);dialog.close();});
+      entry.disabled=!!job;
+      entry.addEventListener("click",()=>{
+        setDestination(place);
+        dialog.close();
+      });
       list.append(entry);
+      shown++;
     }
-    if(!list.children.length) list.textContent="No matching places.";
+    if(!shown){
+      const empty=document.createElement("p");
+      empty.textContent="No matching places.";
+      list.append(empty);
+    }
   }
   $("open-directory").addEventListener("click",()=>{
     keys.clear();
@@ -421,6 +562,43 @@ function startGame() {
   });
   $("place-search").addEventListener("input",showDestinations);
   $("close-directory").addEventListener("click",()=>dialog.close());
+  $("open-jobs").addEventListener("click",()=>{
+    keys.clear();
+    const list=$("job-list");
+    list.replaceChildren();
+    textAt("job-balance",credits+" credits available");
+    for(const entry of courierJobs){
+      const option=document.createElement("button");
+      const title=document.createElement("strong"), description=document.createElement("span");
+      const reward=document.createElement("b");
+      option.type="button";
+      title.textContent=entry.name;
+      reward.textContent=entry.pay+" credits";
+      description.textContent=entry.description+(bestTimes[entry.id]?" Best: "+bestTimes[entry.id]+" s.":"");
+      option.append(title,description,reward);
+      option.disabled=!!job;
+      option.addEventListener("click",()=>beginJob(entry));
+      list.append(option);
+    }
+    jobsDialog.showModal();
+  });
+  $("close-jobs").addEventListener("click",()=>jobsDialog.close());
+  $("cancel-job").addEventListener("click",()=>{
+    if(job){
+      job=null;
+      setDestination(null);
+    } else {
+      finishedJob=null;
+    }
+    updateJobHud();
+  });
+  function toggleCamera(){
+    chaseCamera=!chaseCamera;
+    $("camera-toggle").setAttribute("aria-pressed",String(!chaseCamera));
+    announce(chaseCamera?"Chase camera":"First-person camera");
+  }
+  $("camera-toggle").addEventListener("click",toggleCamera);
+  $("camera-toggle").setAttribute("aria-pressed","false");
   controls.addEventListener("click",toggleBike);
   actionButton.addEventListener("click",interact);
   $("start").addEventListener("click",()=>{
@@ -431,7 +609,7 @@ function startGame() {
 
   const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","Space","ArrowUp","ArrowLeft","ArrowDown","ArrowRight"]);
   addEventListener("keydown",event=>{
-    if(!started || dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if(!started || inMenu() || event.altKey || event.ctrlKey || event.metaKey) return;
     const focusedButton=event.target instanceof HTMLButtonElement;
     if(moveKeys.has(event.code) && !(focusedButton&&event.code==="Space")){
       event.preventDefault();
@@ -440,6 +618,7 @@ function startGame() {
     if(event.repeat) return;
     if(event.code==="KeyE") interact();
     if(event.code==="KeyB") toggleBike();
+    if(event.code==="KeyV") toggleCamera();
   });
   addEventListener("keyup",event=>keys.delete(event.code));
   addEventListener("blur",()=>keys.clear());

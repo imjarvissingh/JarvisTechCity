@@ -175,7 +175,7 @@ h1{font-size:clamp(38px,5vw,65px)}
       <h1 id="page-title">Jarvis Tech City</h1>
       <p>Run a waterfront tech city through rush hour, sunset, and a heatwave.</p>
     </div>
-    <a class="ride-link" id="ride-link" href="ride.html">Ride the city <span aria-hidden="true">↗</span></a>
+    <a class="ride-link" id="ride-link" href="ride.html">Play After Hours <span aria-hidden="true">↗</span></a>
   </section>
   <dl class="telemetry card" aria-label="City metrics">
     <div class="metric"><dt>Population</dt><dd id="population"></dd><small id="job-count"></small></div>
@@ -607,7 +607,6 @@ function updateDashboard() {
   $("time").value=sim.minute;
   $("time").setAttribute("aria-valuetext",time);
   $("city-clock").value=time;
-  $("ride-link").href="ride.html?minute="+sim.minute;
   $("visit-link").href="ride.html?minute="+sim.minute+"&place="+selected.id;
   $("weather").textContent=Math.round(sim.temperature)+" °C";
   $("road-traffic").textContent=number.format(sim.roadTrips)+"/h";
