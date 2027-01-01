@@ -12,7 +12,7 @@
   <main class="game" id="game" aria-label="Jarvis Tech City game">
     <div class="viewport" id="viewport" aria-label="Street-level city view"></div>
     <header class="bar">
-      <a href="index.html" class="back"><span aria-hidden="true">←</span> <span>City atlas</span></a>
+      <a href="index.html" class="back"><span aria-hidden="true">←</span> <span>3D city atlas</span></a>
       <div class="brand"><span class="brand-mark" aria-hidden="true">J</span><span>Jarvis Tech City</span></div>
       <div class="bar-actions">
         <button class="quiet" id="camera-toggle" type="button" aria-label="Toggle camera view">Camera</button>
@@ -61,7 +61,7 @@
         <h2>After <span>Hours</span></h2>
         <p>Ride the waterfront, take the wheel of a roadster, or run courier jobs between neon-lit districts.</p>
         <button id="start" type="button">Start riding <span aria-hidden="true">→</span></button>
-        <a href="index.html">Back to city atlas</a>
+        <a href="../index.html">Back to living atlas</a>
       </section>
     </div>
     <p class="visually-hidden" id="announcement" aria-live="polite"></p>
@@ -82,6 +82,6 @@
     </section>
   </dialog>
   <script src="city-layout.js"></script>
-  <script type="module" src="ride.js"></script>
+  <script src="ride.js" defer></script>
 </body>
 </html>

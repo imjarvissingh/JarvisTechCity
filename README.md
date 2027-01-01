@@ -1,37 +1,23 @@
 # JarvisTechCity
 
-Jarvis Tech City is an interactive simulation of a fictional waterfront metropolis. Explore its five districts, follow road traffic and metro trains, and compare how the city operates at different hours.
+Jarvis Tech City is an isometric waterfront atlas with five simulated citizens and a street sandbox. Open `index.html` directly in a browser or visit the Vercel site. The atlas and isometric sandbox run in that one file. There is no build step, service, external script, API key, or AI runtime.
 
-## Run locally
+## Atlas
 
-Use Node.js 20 or newer to build the two browser pages.
+Select a citizen on the map or in the directory to see their current destination, energy, focus, social needs, closest relationship, and five recent memories. Citizens decide where to go based on their needs, work, time of day, and friends. When they meet, they recall earlier encounters. Use **Pause**, **1×** or **3×**, or switch between light and Night Mode.
 
-```sh
-npm ci
-npm run build
-python3 -m http.server 3000 --directory dist
-```
+Drag to pan. Use the zoom buttons or **Focus on map** to center a citizen or district.
 
-Open `http://localhost:3000`. The map and game run in the browser without a backend or API key. The ride needs WebGL 2. Vercel builds the same static output on each Git deployment.
+## Play
 
-## Play After Hours
+Choose **Play** to take to the streets. Use **WASD** or the arrows to move, **Shift** to sprint, **E** or **F** to enter or exit a nearby vehicle, and **Space** to dash on foot or honk while driving. Touch controls are available. Visit each district and start a side gig near its marker. Driving through a checkpoint too fast, taking an occupied vehicle, or hitting a pedestrian can attract a patrol.
 
-Choose **Play After Hours** on the atlas for a sunset ride, or **Visit in 3D** on a district to start there at the atlas’s current time. Use **W/S** to accelerate or reverse, **A/D** to steer, and **Space** to brake. Press **V** or select **Camera** to switch between the chase camera and first person. Touch devices have steering and pedal buttons.
+The speed toggle affects the citizen simulation and city clock. Driving, patrol timers, and gig timers run at the same rate at either setting. **Pause** freezes both simulations while the map controls remain available.
 
-Slow down at a marked entrance and press **E**, or tap the entry prompt, to park and enter. Press **B** to park or to mount the bike again when nearby. Use **E** near the parked Harbour Roadster to drive it, and **B** to park it. Use **Places** to search by name, district, or street address. The minimap shows your destination and the locations of parked vehicles.
+The browser saves citizens, relationships, memories, credits, and visit stamps locally. Each browser and site origin has its own save. **Reset city** clears those records after confirmation.
 
-Every building has a public ground-floor interior. The five districts share a set of interior layouts based on their use. In Jarvis Tower, take the lift from the lobby to your private office on level 32. The gardens and harbour promenade are outdoor destinations.
+## After Hours 3D
 
-Open **Jobs** to start one of three courier routes. Follow the marked stops and press **E** or tap the pickup or delivery prompt. Completed runs earn credits and record your best time in the current browser.
+Choose **After Hours 3D** for the street-level game. Its [city atlas](after-hours/index.html) shows the original traffic and power simulation. The 3D streets, bike, roadster, building interiors, and courier missions run from the included static assets. The ride requires WebGL 2.
 
-## Explore the simulation
-
-- Pause, change playback speed, or move the timeline to a specific minute. At 1×, two simulated minutes pass every second.
-- Enable **Heatwave** to drive up cooling demand. **Extra metro service** shifts some peak trips from roads to the metro and adds a small electrical load.
-- Select a district to see its resident count and current power load. Use **Focus on map** to zoom in on its landmark.
-
-Time of day determines commuter demand, solar generation, and cooling load. Dispatch uses local generation first, then battery discharge and grid imports. The battery charges on local surplus. The map uses representative vehicles for the modeled traffic volumes.
-
-While the clock plays, the battery charge carries across midnight. Scrubbing or changing a scenario recalculates the day from the same midnight charge so that conditions can be compared at a fixed time.
-
-District names and building geometry are shared by both views through `city-layout.js`. Population, jobs, and operating assumptions are in `simulation.js`.
+Vercel serves both versions as static files. The checked-in 3D bundle also works without installing packages or running a build. To change the 3D game and regenerate its bundle, run `npm ci` and then `npm run build` from `after-hours/source`. This optional developer command uses the pinned Three.js and esbuild versions.

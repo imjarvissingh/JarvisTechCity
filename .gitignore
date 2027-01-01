@@ -224,3 +224,6 @@ __marimo__/
 
 # Node dependencies
 /node_modules/
+
+# Optional After Hours development dependencies
+/after-hours/source/node_modules/

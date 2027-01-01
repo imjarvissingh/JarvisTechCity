@@ -1,4 +1,9 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "redirects": [
+    {
+      "source": "/ride.html",
+      "destination": "/after-hours/ride.html",
+      "permanent": false
+    }
+  ]
 }
