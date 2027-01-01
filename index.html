@@ -190,6 +190,9 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
   #map[data-mode=play] .map-caption{display:none}
 }
 
+.after-hours-link{display:inline-flex;align-items:center;gap:9px;flex:none;border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:var(--panel);color:var(--mint);font-size:12px;font-weight:700;text-decoration:none}
+.after-hours-link:hover{border-color:var(--mint)}
+@media(max-width:700px){.intro{align-items:flex-start;flex-direction:column;gap:8px}.after-hours-link{padding:5px 8px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -210,7 +213,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
       <h1 id="page-title">Jarvis Tech City</h1>
       <p>Follow five citizens through their workdays, or take to the streets yourself.</p>
     </div>
-    <div class="city-id">METRO SECTOR<strong>JTC / 01</strong></div>
+    <a class="after-hours-link" href="after-hours/ride.html">After Hours 3D <span aria-hidden="true">↗</span></a>
   </section>
   <div class="layout">
     <section class="card" aria-labelledby="map-title">

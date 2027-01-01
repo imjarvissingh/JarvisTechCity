@@ -1,6 +1,6 @@
 # JarvisTechCity
 
-Jarvis Tech City is an isometric waterfront atlas with five simulated citizens and a street sandbox. Open `index.html` directly in a browser or visit the Vercel site. Everything runs in that one file. There is no build step, service, external script, API key, or AI runtime.
+Jarvis Tech City is an isometric waterfront atlas with five simulated citizens and a street sandbox. Open `index.html` directly in a browser or visit the Vercel site. The atlas and isometric sandbox run in that one file. There is no build step, service, external script, API key, or AI runtime.
 
 ## Atlas
 
@@ -15,3 +15,9 @@ Choose **Play** to take to the streets. Use **WASD** or the arrows to move, **Sh
 The speed toggle affects the citizen simulation and city clock. Driving, patrol timers, and gig timers run at the same rate at either setting. **Pause** freezes both simulations while the map controls remain available.
 
 The browser saves citizens, relationships, memories, credits, and visit stamps locally. Each browser and site origin has its own save. **Reset city** clears those records after confirmation.
+
+## After Hours 3D
+
+Choose **After Hours 3D** for the street-level game. Its [city atlas](after-hours/index.html) shows the original traffic and power simulation. The 3D streets, bike, roadster, building interiors, and courier missions run from the included static assets. The ride requires WebGL 2.
+
+Vercel serves both versions as static files. The checked-in 3D bundle also works without installing packages or running a build. To change the 3D game and regenerate its bundle, run `npm ci` and then `npm run build` from `after-hours/source`. This optional developer command uses the pinned Three.js and esbuild versions.

@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/ride.html",
+      "destination": "/after-hours/ride.html",
+      "permanent": false
+    }
+  ]
+}
