@@ -4,7 +4,23 @@ Jarvis Tech City is an interactive simulation of a fictional waterfront metropol
 
 ## Run locally
 
-Clone the repository and open `index.html` in a browser. Keep `simulation.js` next to it. The simulation runs in the browser without a backend, build step, or API key. Fonts load from Google Fonts when available.
+Use Node.js 20 or newer to build the two browser pages.
+
+```sh
+npm ci
+npm run build
+python3 -m http.server 3000 --directory dist
+```
+
+Open `http://localhost:3000`. The map and game run in the browser without a backend or API key. The ride needs WebGL 2. Vercel builds the same static output on each Git deployment.
+
+## Ride and visit buildings
+
+Choose **Ride the city** on the atlas or **Visit in 3D** on a selected district. Use **W** and **S** to pedal or reverse, **A** and **D** to turn, and **Space** to brake. Drag the street view to look around. Touch devices show steering and pedal buttons.
+
+Slow down at a marked entrance and press **E**, or tap the entry prompt, to park and enter. Press **B** to park or to mount the bike again when nearby. Use **Places** to search for destinations by name, district, or street address. The minimap shows the selected destination and your parked bike.
+
+Every building has a public ground-floor interior. The five districts share a set of interior layouts based on their use. In Jarvis Tower, take the lift from the lobby to your private office on level 32. The gardens and harbour promenade are outdoor destinations.
 
 ## Explore the simulation
 
@@ -16,4 +32,4 @@ Time of day determines commuter demand, solar generation, and cooling load. Disp
 
 While the clock plays, the battery charge carries across midnight. Scrubbing or changing a scenario recalculates the day from the same midnight charge so that conditions can be compared at a fixed time.
 
-District names and geometry are in `index.html`. Population, jobs, and operating assumptions are in `simulation.js`.
+District names and building geometry are shared by both views through `city-layout.js`. Population, jobs, and operating assumptions are in `simulation.js`.

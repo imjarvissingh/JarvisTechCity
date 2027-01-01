@@ -150,6 +150,11 @@ h1{font-size:clamp(38px,5vw,65px)}
   .scenarios{padding-inline:10px;gap:8px}
   .map-legend{top:10px;left:10px}
 }
+
+.ride-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:none;border-radius:8px;background:var(--mint);color:#092029;font-size:14px;font-weight:800;padding:12px 16px;text-decoration:none}
+.ride-link:hover{background:#a0ffe9}
+.visit-link{text-decoration:none}
+@media(max-width:700px){.intro{align-items:start;flex-direction:column;gap:12px}.ride-link{padding:8px 11px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -170,7 +175,7 @@ h1{font-size:clamp(38px,5vw,65px)}
       <h1 id="page-title">Jarvis Tech City</h1>
       <p>Run a waterfront tech city through rush hour, sunset, and a heatwave.</p>
     </div>
-    <div class="city-id">METRO SECTOR<strong>JTC / 01</strong></div>
+    <a class="ride-link" id="ride-link" href="ride.html">Ride the city <span aria-hidden="true">↗</span></a>
   </section>
   <dl class="telemetry card" aria-label="City metrics">
     <div class="metric"><dt>Population</dt><dd id="population"></dd><small id="job-count"></small></div>
@@ -230,6 +235,7 @@ h1{font-size:clamp(38px,5vw,65px)}
           <div><dt>Residents</dt><dd id="district-residents"></dd></div>
           <div><dt>Power load</dt><dd id="district-load"></dd></div>
         </dl>
+        <a class="locate visit-link" id="visit-link" href="ride.html">Visit in 3D <span data-icon="arrow"></span></a>
         <button class="locate" id="locate" type="button">Focus on map <span data-icon="arrow"></span></button>
       </section>
     </aside>
@@ -237,6 +243,7 @@ h1{font-size:clamp(38px,5vw,65px)}
   <footer class="footer"><span>JARVIS TECH CITY · SIMULATED DATA</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
 </main>
 <script src="simulation.js"></script>
+<script src="city-layout.js"></script>
 <script>
 const icons = {
   city:'<path d="M3 21V10l6-3v14m0 0V4l7-2v19m0 0v-9l5 3v6H3m9-14h1m-1 4h1m-1 4h1"/>',
@@ -255,13 +262,7 @@ const icons = {
   compass:'<path d="m12 2 7 17-7-4-7 4z" fill="currentColor" fill-opacity=".38"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
-const districts = [
-  {id:"tower", name:"Jarvis Tower", color:"#63f0d7", use:"City operations", x:6, y:4.4, height:4.1, copy:"The city’s tallest landmark houses its operations center and an observation deck overlooking the harbour."},
-  {id:"chip", name:"AI Labs", color:"#bc9aff", use:"Research and robotics", x:2.35, y:4.95, height:2.25, copy:"Researchers and builders share a campus for robotics, computing, and experimental prototypes."},
-  {id:"code", name:"Dev District", color:"#7cb8ff", use:"Studios and workshops", x:8.85, y:2.25, height:2.65, copy:"Independent studios, coworking spaces, and open workshops line the streets where new projects take shape."},
-  {id:"leaf", name:"Green Grid", color:"#9ce684", use:"Energy and urban gardens", x:9.7, y:6.35, height:1.2, copy:"Rooftop farms, public gardens, and a district microgrid share space on the city’s eastern edge."},
-  {id:"waves", name:"Innovation Docks", color:"#ffad9e", use:"Waterfront and events", x:4.45, y:8.3, height:.88, copy:"Converted piers host exhibitions and public demos, with a promenade that follows the harbour."}
-];
+const { districts, buildings, outline, distance, fitsIsland, random } = CityLayout;
 const $ = id => document.getElementById(id);
 document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 const canvas = $("skyline");
@@ -311,45 +312,11 @@ function select(district) {
   $("detail-copy").textContent = district.copy;
   $("detail-tag").textContent = "District "+String(districts.indexOf(district)+1).padStart(2,"0");
   updateDistrictStats();
+  $("visit-link").href="ride.html?minute="+sim.minute+"&place="+district.id;
   $("detail-icon").innerHTML = icon(district.id);
   $("detail-title").closest(".details").style.setProperty("--district", district.color);
 }
 
-let seed = 8317;
-function random() {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
-function onIsland(x,y) {
-  return x>=0 && x<=11 && y>=0 && y<=9 && x+y>=2 && x-y<=9 && y-x<=7 && x+y<=18;
-}
-function fitsIsland(x,y,halfWidth,halfDepth) {
-  return [-halfWidth,halfWidth].every(dx=>[-halfDepth,halfDepth].every(dy=>onIsland(x+dx,y+dy)));
-}
-
-const buildings = [];
-for (let row=0;row<9;row++) {
-  for (let col=0;col<11;col++) {
-    if ((row===0 && (col<2 || col>8)) || (row===8 && (col<2 || col>8)) || (col===0 && row>5) || (col===10 && row>6)) continue;
-    for (let lot=0;lot<3;lot++) {
-      const x=col+.28+(lot%2)*.43+random()*.08;
-      const y=row+.27+Math.floor(lot/2)*.44+random()*.08;
-      const closest = districts.reduce((a,b) => distance(b,{x,y})<distance(a,{x,y}) ? b : a);
-      if (distance(closest,{x,y})<.6 || (closest.id==="leaf" && random()<.32)) continue;
-      const center = Math.max(0,1-Math.hypot((x-5.5)*.17,(y-4)*.22));
-      const height = .18+Math.pow(random(),1.55)*(center*2.35+.58);
-      const w = .22+random()*.13;
-      const d = .23+random()*.17;
-      const glint=random();
-      if(fitsIsland(x,y,w/2,d/2)) buildings.push({x,y,w,d,height,color:closest.color,landmark:false,glint});
-    }
-  }
-}
-for (const district of districts) {
-  buildings.push({...district,w:district.id==="tower"?.83:.62,d:district.id==="tower"?.72:.65,landmark:true,glint:.85});
-}
-buildings.sort((a,b) => a.x+a.y-b.x-b.y);
 const flecks = Array.from({length:520},()=>[random(),random(),random(),random()]);
 
 function point(x,y,z=0) {
@@ -363,7 +330,6 @@ function path(points, fill, stroke, width=1) {
   if (fill) { ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=width; ctx.stroke(); }
 }
-const outline = [[0,2],[2,0],[9,0],[11,2],[11,7],[9,9],[2,9],[0,7]];
 const trees = Array.from({length:140}, (_, index) => ({
   x: index<95 ? 9.1+random()*1.68 : 1.2+random()*8.2,
   y: index<95 ? 4.6+random()*2.1 : 8.59+random()*.29,
@@ -641,6 +607,8 @@ function updateDashboard() {
   $("time").value=sim.minute;
   $("time").setAttribute("aria-valuetext",time);
   $("city-clock").value=time;
+  $("ride-link").href="ride.html?minute="+sim.minute;
+  $("visit-link").href="ride.html?minute="+sim.minute+"&place="+selected.id;
   $("weather").textContent=Math.round(sim.temperature)+" °C";
   $("road-traffic").textContent=number.format(sim.roadTrips)+"/h";
   $("road-delay").textContent=sim.delay?sim.delay+" min average delay":"Free-flow traffic";
