@@ -139,6 +139,9 @@ function readSave(key){
 }
 function hydrate(raw){
   const data=loadCity(raw);
+  data.streetMemories=Array.isArray(raw?.streetMemories)
+    ? raw.streetMemories.filter(item=>typeof item?.text==="string"&&Number.isFinite(item.at)&&typeof item.ids==="string").slice(-60)
+    : [];
   if(raw?.version===1&&Number.isSafeInteger(raw.credits)&&raw.credits>=0) data.credits=raw.credits;
   if(raw?.visitedDistricts) data.visits=districts.filter(d=>raw.visitedDistricts[d.id]===true).map(d=>d.id);
   const group=newSyndicate();
@@ -193,6 +196,9 @@ function saveCity(){
       for(const [route,seconds] of Object.entries(latest.bestTimes)){
         city.bestTimes[route]=Math.min(city.bestTimes[route]??Infinity,seconds);
       }
+      const logs=[...latest.streetMemories,...city.streetMemories];
+      city.streetMemories=[...new Map(logs.map(m=>[JSON.stringify(m),m])).values()]
+        .sort((a,b)=>a.at-b.at).slice(-60);
       if(latest.elapsed>city.elapsed){
         city.elapsed=latest.elapsed;
         city.citizens=latest.citizens;
@@ -422,7 +428,7 @@ function chooseDistrict(citizen,person){
   });
   return candidates.reduce((a,b)=>a.score>=b.score?a:b).district;
 }
-function peopleStep(dt){
+function peopleStep(dt,physicalEncounters=false){
   city.elapsed+=dt;
   updateClock();
   const phase=timeAt(city.elapsed).phase;
@@ -456,6 +462,8 @@ function peopleStep(dt){
       }
     }
   }
+  // Street conversations require physical proximity. The atlas handles district-level encounters.
+  if(physicalEncounters) return;
   for(let i=0;i<city.citizens.length;i++){
     for(let j=i+1;j<city.citizens.length;j++){
       const a=city.citizens[i],b=city.citizens[j];
@@ -493,5 +501,23 @@ function citizenStatus(citizen){
   const lines=DISTRICT_LINES[districtName(citizen.district)][activity==="work"?"work":"solo"];
   return lines[(Math.floor(city.elapsed/8)+PEOPLE.findIndex(person=>person.id===citizen.id))%lines.length];
 }
-return {get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
+function streetMeeting(a,b,district,incident){
+  const key=pairKey(a.id,b.id);
+  const named=city.citizens.filter(c=>c.id===a.id||c.id===b.id);
+  const pair=named.length===2?city.pairs[key]:null;
+  const line=incident??encounterLine(a,b,district,pair,timeAt(city.elapsed).phase);
+  if(!incident){
+    city.recentLines=[...city.recentLines,line].slice(-5);
+    if(named.length===2) city.pairs[key]={affinity:Math.min(100,(pair?.affinity??0)+7),lastAt:city.elapsed,lastDistrict:district,together:true};
+  }
+  for(const person of named){
+    remember(person,line);
+    if(!incident) person.needs.social=Math.min(100,person.needs.social+6);
+  }
+  city.streetMemories??=[];
+  city.streetMemories.push({at:timeAt(city.elapsed).total,ids:key,text:line});
+  city.streetMemories=city.streetMemories.slice(-60);
+  return line;
+}
+return {streetMeeting,get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
 }

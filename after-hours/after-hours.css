@@ -59,3 +59,6 @@
 
 #world-info{max-width:255px;line-height:1.45;margin:5px 0;color:#a1edda}
 @media(max-width:540px){.bar .brand{display:none}.bar-actions{flex-wrap:wrap}.quiet{padding:5px}.zone{max-width:calc(100% - 148px)}.job-panel{top:210px}}
+.street-talk{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.street-talk span{position:absolute;transform:translate(-50%,-100%);max-width:185px;padding:6px 9px;color:#132637;background:#f7faf4f5;border-radius:9px 9px 9px 1px;font:600 11px/1.35 system-ui;box-shadow:0 2px 9px #0003}
+#greeting p{color:#cbe0e7;line-height:1.5;font-size:14px}

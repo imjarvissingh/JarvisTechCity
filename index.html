@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+if (/^https?:$/.test(window.location.protocol) &&
+    new URLSearchParams(window.location.search).get("view") !== "atlas") {
+  document.documentElement.hidden=true;
+  window.location.replace('./after-hours/ride.html' + window.location.search + window.location.hash);
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a101b">
@@ -219,7 +226,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
       <h1 id="page-title">Jarvis Tech City</h1>
       <p>Follow five citizens through their workdays, or take to the streets yourself.</p>
     </div>
-    <a class="after-hours-link" href="after-hours/ride.html">After Hours 3D <span aria-hidden="true">↗</span></a>
+    <a class="after-hours-link" href="after-hours/ride.html">Enter 3D City <span aria-hidden="true">↗</span></a>
   </section>
   <div class="layout">
     <section class="card" aria-labelledby="map-title">
@@ -312,6 +319,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
 </main>
 <dialog id="office"></dialog>
 <script>
+if(!document.documentElement.hidden){
 const icons = {
   city:'<path d="M3 21V10l6-3v14m0 0V4l7-2v19m0 0v-9l5 3v6H3m9-14h1m-1 4h1m-1 4h1"/>',
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
@@ -735,6 +743,9 @@ function readSave(key){
 }
 function hydrate(raw){
   const data=loadCity(raw);
+  data.streetMemories=Array.isArray(raw?.streetMemories)
+    ? raw.streetMemories.filter(item=>typeof item?.text==="string"&&Number.isFinite(item.at)&&typeof item.ids==="string").slice(-60)
+    : [];
   if(raw?.version===1&&Number.isSafeInteger(raw.credits)&&raw.credits>=0) data.credits=raw.credits;
   if(raw?.visitedDistricts) data.visits=districts.filter(d=>raw.visitedDistricts[d.id]===true).map(d=>d.id);
   const group=newSyndicate();
@@ -789,6 +800,9 @@ function saveCity(){
       for(const [route,seconds] of Object.entries(latest.bestTimes)){
         city.bestTimes[route]=Math.min(city.bestTimes[route]??Infinity,seconds);
       }
+      const logs=[...latest.streetMemories,...city.streetMemories];
+      city.streetMemories=[...new Map(logs.map(m=>[JSON.stringify(m),m])).values()]
+        .sort((a,b)=>a.at-b.at).slice(-60);
       if(latest.elapsed>city.elapsed){
         city.elapsed=latest.elapsed;
         city.citizens=latest.citizens;
@@ -1842,6 +1856,7 @@ requestAnimationFrame(animate);
 updateNav();
 select(selected);
 setZoom(1);
+}
 </script>
 </body>
 </html>

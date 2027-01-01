@@ -1,3 +1,4 @@
+import { createCrowd } from "./pedestrians.js";
 import * as THREE from "three";
 import { box, grid, mainland, makeStreetScene, material } from "./street-scene.js";
 import { makeInterior } from "./interiors.js";
@@ -40,8 +41,9 @@ function startGame() {
       });
     }catch{vr.textContent="Retry VR";}
   };
-  const {scene:street,buildings}=makeStreetScene(outline,rawBuildings,hour);
+  const {scene:street,buildings,updateLighting}=makeStreetScene(outline,rawBuildings,hour);
   street.add(cameraRig);
+  const crowd=createCrowd(street,buildings,districts,world,viewport);
   const buildingById=new Map(buildings.map(building=>[building.id,building]));
   const districtById=new Map(districts.map(district=>[district.id,district]));
   const jarvis=buildingById.get("tower");
@@ -77,7 +79,7 @@ function startGame() {
   const keys=new Set();
   const dialog=$("places");
   const jobsDialog=$("jobs");
-  const inMenu=()=>dialog.open||jobsDialog.open||$("office").open;
+  const inMenu=()=>$("greeting").open||dialog.open||jobsDialog.open||$("office").open;
   let lastSave=0;
   let selectedRide=null;
   let pursuit=null;
@@ -129,6 +131,7 @@ function startGame() {
   parkedBike.visible=false;
   const {bike:playerBike,wheels:playerWheels}=makeArcadeBike();
   playerBike.add(makeRider());
+  playerBike.userData.bike=parkedBike.userData.bike=true;
   street.add(playerBike);
   const playerCar=makeSportsCar();
   street.add(playerCar);
@@ -179,13 +182,11 @@ function startGame() {
     if(kind===0) car.getObjectByName("rider").visible=true;
     if(!car.userData.parked){
       const city=world.city;
-      const district=districtAt(car.position.x,car.position.z);
+
       city.syndicate.takenVehiclesCount++;
       if(kind!==3||tripTime-lastTake>5) city.heat=Math.min(3,city.heat+1);
       lastTake=tripTime;
-      for(const citizen of city.citizens){
-        if(citizen.district===district.id&&!citizen.trip) world.remember(citizen,"Saw someone take a "+fleet[kind].name+" near "+district.name+".");
-      }
+      crowd.react(car.position,fleet[kind].name);
       if(car===pursuit){cars.push(car);pursuit=null;}
       world.saveCity();
     }
@@ -335,6 +336,8 @@ function startGame() {
       }
     }
     if(nearest) return nearest;
+    const person=crowd.near(position);
+    if(person&&!mounted&&!driving) return {action:"greet",person,label:person.name};
     if(!mounted&&!driving&&parked&&Math.hypot(parked.x-position.x,parked.z-position.z)<2.4) return {label:"Metro Bike",action:"bike"};
     for(const car of pursuit?[pursuit,...cars]:cars){
       if(car===selectedRide) continue;
@@ -347,7 +350,7 @@ function startGame() {
   function announce(message) { $("announcement").textContent=message; }
   function setInterior(building, ownerOffice=false, fromOffice=false){
     interior?.dispose();
-    interior=makeInterior(building,ownerOffice,hour>=19 || hour<6);
+    interior=makeInterior(building,ownerOffice,world.city.clockMinutes>=1110 || world.city.clockMinutes<360);
     interior.scene.add(cameraRig);
     indoorLevel=ownerOffice?"office":"ground";
     interiorFor=building;
@@ -364,6 +367,7 @@ function startGame() {
       if(!interior&&(driving||mounted)){speed=0;toggleBike();}
       return;
     }
+    if(target.action==="greet"){keys.clear();crowd.greet(target.person);return;}
     if(target.action==="take"){takeRide(target.car);return;}
     if(target.action==="bike"){toggleBike();return;}
     if(target.action==="dispatch"){
@@ -541,7 +545,7 @@ function startGame() {
     actionPanel.hidden=!started || !nearby;
     if(nearby){
       textAt("action-name",nearby.label);
-      interactionLabel.textContent={take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
+      interactionLabel.textContent={greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
         lobby:"Take lift", exit:"Exit"}[nearby.action];
     }
     const from=interiorFor??position;
@@ -606,22 +610,31 @@ function startGame() {
     rail.position.set(railX,.1,(progress<=1?progress:2-progress)*197+9);
     rail.rotation.y=progress<=1?Math.PI:0;
   }
+  let stride=0;
   function render(now) {
     const dt=lastFrame===undefined?0:Math.min(.18,(now-lastFrame)/1000);
     lastFrame=now;
     if(started && !inMenu()){
       sampleInput();
-      world.peopleStep(dt*world.city.rate);
+      world.peopleStep(dt*world.city.rate,true);
       if(now-lastSave>1200){world.saveCity();lastSave=now;}
       chase(dt);
       const substeps=Math.max(1,Math.ceil(dt/.04));
       for(let substep=0;substep<substeps;substep++) move(dt/substeps);
       if(!interior) updateVehicles(dt);
+      crowd.tick(dt,position,!interior&&(!mounted&&!driving||Math.abs(speed)<.3));
     }
     if(inMenu()) sound.patrol(Infinity);
     const xr=renderer.xr.isPresenting;
     const thirdPerson=!xr&&!interior && chaseCamera && (mounted||driving);
-    const motion=reducedMotion?0:Math.sin(tripTime*5.4)*Math.min(.017,Math.abs(speed)*.002);
+    if(!inMenu()) stride+=dt*Math.abs(speed)*3.6;
+    const motion=reducedMotion||xr?0:mounted||driving?Math.sin(tripTime*5.4)*Math.min(.017,Math.abs(speed)*.002):
+      Math.sin(stride)*Math.min(.042,Math.abs(speed)*.018);
+    if(!xr){
+      const fov=65+(!reducedMotion&&(mounted||driving)?Math.min(10,Math.abs(speed)*.55):0);
+      camera.fov=THREE.MathUtils.damp(camera.fov,fov,6,dt);
+      camera.updateProjectionMatrix();
+    }
     if(!started){
       cameraRig.position.set(111,11.3,254);
       cameraRig.lookAt(148,11.5,112);
@@ -637,10 +650,12 @@ function startGame() {
         }
       }
       cameraRig.position.set(position.x-forwardX*distance,(driving?2.8:2.47)+motion,position.z-forwardZ*distance);
-      cameraRig.lookAt(position.x+forwardX*5,1.65+pitch*6,position.z+forwardZ*5);
+      // Cameras face local -Z, whereas Group.lookAt aims +Z.
+      const tilt=Math.atan2(1.52+pitch*6-cameraRig.position.y,distance+5);
+      cameraRig.rotation.set(tilt,position.yaw,0,"YXZ");
     } else {
       cameraRig.rotation.set(xr?0:pitch,position.yaw,0,"YXZ");
-      cameraRig.position.set(position.x,xr?0:(driving?1.34:mounted?1.83:1.66)+(interior?0:motion),position.z);
+      cameraRig.position.set(position.x,xr?0:(driving?1.34:mounted?1.83:1.66)+motion,position.z);
     }
     handlebars.visible=!xr&&mounted && !interior && !thirdPerson;
     dashCam.visible=!xr&&driving && !interior && !thirdPerson;
@@ -668,7 +683,9 @@ function startGame() {
       drawMap();
       lastHud=now;
     }
+    if(!interior) updateLighting(world.city.clockMinutes,[...cars,playerCar,playerBike,parkedBike,pursuit],cameraRig.position);
     renderer.render(interior?.scene??street,camera);
+    crowd.bubbles(camera,!!interior||xr||!started);
 
   }
   new ResizeObserver(()=>{
@@ -781,7 +798,7 @@ function startGame() {
     if(event.repeat) return;
     if(event.code==="KeyE"||event.code==="KeyF") input.interact=true;
     if(event.code==="Space"&&(mounted||driving)&&tripTime>=nextHorn){
-      sound.horn();
+      sound.horn();crowd.react(position);
       nextHorn=tripTime+(selectedRide?.userData.kind===3 ? .16 : .7);
     }
     if(event.code==="KeyB") toggleBike();
@@ -819,6 +836,7 @@ function startGame() {
   if(place) setDestination(place);
   updateVehicles(0);
   syncDispatch();
+  $("start").click();
   renderer.setAnimationLoop(render);
 }
 
@@ -826,6 +844,7 @@ try {
   startGame();
 } catch(error) {
   console.error(error);
+  $("splash").hidden=false;
   $("welcome").querySelector("h2").textContent="3D view unavailable";
   $("welcome").querySelector("p:nth-of-type(2)").textContent="This browser could not start WebGL. You can still explore the city in the atlas.";
   $("start").remove();
