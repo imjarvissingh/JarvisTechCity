@@ -101,6 +101,60 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
 @media(max-width:375px){
   .map-foot span:last-child{display:none}
 }
+
+:root{--line:#23354b;--panel:#101a28}
+.intro{padding-top:30px;padding-bottom:22px}
+h1{font-size:clamp(38px,5vw,65px)}
+.telemetry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px}
+.metric{padding:11px 15px;min-width:0}
+.metric+.metric{border-left:1px solid var(--line)}
+.metric dt,.district-metrics dt{color:var(--muted);font:10px var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.metric dd,.district-metrics dd{margin:3px 0 0;font:700 22px/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.metric small{display:block;color:#a7bed2;font-size:11px;margin-top:4px}
+.metric small[data-alert="true"]{color:#ffbaa4}
+.map{height:clamp(380px,36vw,535px)}
+.timeline{padding:12px 15px 13px;display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line)}
+.timeline input{min-width:0;width:100%;accent-color:var(--mint);cursor:pointer}
+.time-track{display:grid;gap:3px}
+.time-labels{display:flex;justify-content:space-between;color:var(--muted);font:9px var(--mono)}
+.clock{color:var(--mint);font:700 15px var(--mono);white-space:nowrap}
+.clock span{display:block;color:var(--muted);font:9px var(--mono);margin-top:2px;text-align:right}
+.playback{display:flex;gap:5px}
+.playback button,.playback select{border:1px solid var(--line);border-radius:6px;background:#17263a;color:var(--text);font:700 11px "DM Sans",sans-serif;padding:6px 7px;min-height:31px}
+.playback button{min-width:49px}
+:where(input,select):focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.scenarios{padding:12px 15px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px;border-top:1px solid var(--line)}
+.scenarios legend{float:left;padding:0;color:var(--muted);font:10px var(--mono);text-transform:uppercase;letter-spacing:.09em;margin-right:5px}
+.scenarios label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:#cad7e6;cursor:pointer}
+.scenarios input{accent-color:var(--mint);margin:0}
+.scenarios fieldset{border:0;margin:0;padding:0;display:contents}
+.district-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0}
+.district-metrics div{padding:8px;background:#08132365;border:1px solid #2a3c50;border-radius:6px}
+.district-metrics dd{font-size:16px}
+.map-caption,.compass{color:#e2f0fb;text-shadow:0 1px 4px #000,0 1px 4px #000}
+.map-caption{padding:5px 7px;border-radius:4px;background:#091323b0}
+.map-legend{position:absolute;left:15px;top:14px;display:flex;gap:9px;color:#dfebf5;font:9px var(--mono);background:#091323de;border:1px solid #526476;border-radius:5px;padding:6px 7px;pointer-events:none}
+.map-legend span{display:flex;align-items:center;gap:4px}
+.map-legend i{width:6px;height:6px;border-radius:1px;background:#ffdba5}
+.map-legend span:last-child i{background:#9ce9ff}
+@media(max-width:960px){.map{height:405px}}
+@media(max-width:700px){
+  .intro{padding-block:25px 15px}
+  .telemetry{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:13px}
+  .metric{padding:9px 10px}
+  .metric:nth-child(3){border-left:0}
+  .metric:nth-child(n+3){border-top:1px solid var(--line)}
+  .metric dd{font-size:20px}
+  .map{height:clamp(300px,84vw,385px)}
+  .timeline{padding-inline:10px;gap:7px}
+  .scenarios{padding-inline:10px;gap:8px}
+  .map-legend{top:10px;left:10px}
+}
+
+.ride-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:none;border-radius:8px;background:var(--mint);color:#092029;font-size:14px;font-weight:800;padding:12px 16px;text-decoration:none}
+.ride-link:hover{background:#a0ffe9}
+.visit-link{text-decoration:none}
+@media(max-width:700px){.intro{align-items:start;flex-direction:column;gap:12px}.ride-link{padding:8px 11px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -111,22 +165,28 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
       <a href="#city" aria-current="page">City map</a>
       <a href="#districts">Districts</a>
     </nav>
-    <div class="header-tag"><span class="status-dot"></span>NIGHT MODE</div>
+    <div class="header-tag"><span class="status-dot"></span><span id="run-status">SIMULATION RUNNING</span></div>
   </div>
 </header>
 <main class="wrap" id="city">
   <section class="intro" aria-labelledby="page-title">
     <div>
-      <p class="eyebrow">Interactive city atlas</p>
+      <p class="eyebrow">Urban systems simulator</p>
       <h1 id="page-title">Jarvis Tech City</h1>
-      <p>Explore a waterfront metropolis built around technology, ideas, and the people behind them.</p>
+      <p>Run a waterfront tech city through rush hour, sunset, and a heatwave.</p>
     </div>
-    <div class="city-id">METRO SECTOR<strong>JTC / 01</strong></div>
+    <a class="ride-link" id="ride-link" href="ride.html">Play After Hours <span aria-hidden="true">↗</span></a>
   </section>
+  <dl class="telemetry card" aria-label="City metrics">
+    <div class="metric"><dt>Population</dt><dd id="population"></dd><small id="job-count"></small></div>
+    <div class="metric"><dt>Road traffic</dt><dd id="road-traffic"></dd><small id="road-delay"></small></div>
+    <div class="metric"><dt>Power demand</dt><dd id="power-demand"></dd><small id="local-power"></small></div>
+    <div class="metric"><dt>Grid battery</dt><dd id="battery-charge"></dd><small id="grid-status"></small></div>
+  </dl>
   <div class="layout">
     <section class="card" aria-labelledby="map-title">
       <header class="card-head">
-        <h2 id="map-title"><span data-icon="map"></span>City overview</h2>
+        <h2 id="map-title"><span data-icon="map"></span>City operations map</h2>
         <div class="map-tools" aria-label="Map controls">
           <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out" data-icon="minus"></button>
           <output class="zoom-label" id="zoom-value" aria-label="Map zoom">100%</output>
@@ -138,9 +198,30 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
         <canvas id="skyline" aria-hidden="true"></canvas>
         <div class="pins" id="pins" aria-label="Map districts"></div>
         <div class="compass" aria-hidden="true">N<span data-icon="compass"></span></div>
+        <div class="map-legend" aria-hidden="true"><span><i></i>Road</span><span><i></i>Metro</span></div>
         <div class="map-caption" aria-hidden="true">JARVIS HARBOUR</div>
       </div>
-      <div class="map-foot"><span><span class="status-dot"></span>5 DISTRICTS MAPPED</span><span>DRAG TO PAN · SELECT A DISTRICT</span></div>
+      <div class="timeline" aria-label="Simulation playback">
+        <div class="playback">
+          <button id="playback" type="button">Pause</button>
+          <select id="speed" aria-label="Simulation speed">
+            <option value="1">1×</option><option value="4">4×</option><option value="16">16×</option>
+          </select>
+        </div>
+        <div class="time-track">
+          <input id="time" type="range" min="0" max="1439" step="1" value="1065" aria-label="Time of day">
+          <div class="time-labels" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        </div>
+        <div class="clock"><output id="city-clock"></output><span id="weather"></span></div>
+      </div>
+      <div class="scenarios">
+        <fieldset>
+          <legend>Scenarios</legend>
+          <label><input type="checkbox" id="heatwave"> Heatwave</label>
+          <label><input type="checkbox" id="transit"> Extra metro service</label>
+        </fieldset>
+      </div>
+      <div class="map-foot"><span><span class="status-dot"></span><span id="metro-flow"></span></span><span>DRAG TO PAN · SELECT A DISTRICT</span></div>
     </section>
     <aside class="side" id="districts" aria-labelledby="district-title">
       <section class="card">
@@ -150,12 +231,19 @@ h1{font:700 clamp(40px,5.05vw,72px)/.99 "Space Grotesk",system-ui,sans-serif;let
       <section class="card details" aria-labelledby="detail-title">
         <div class="detail-top"><span class="detail-icon" id="detail-icon"></span><span class="mini" id="detail-tag">District 01</span></div>
         <div aria-live="polite"><h3 id="detail-title">Jarvis Tower</h3><p id="detail-copy"></p></div>
+        <dl class="district-metrics">
+          <div><dt>Residents</dt><dd id="district-residents"></dd></div>
+          <div><dt>Power load</dt><dd id="district-load"></dd></div>
+        </dl>
+        <a class="locate visit-link" id="visit-link" href="ride.html">Visit in 3D <span data-icon="arrow"></span></a>
         <button class="locate" id="locate" type="button">Focus on map <span data-icon="arrow"></span></button>
       </section>
     </aside>
   </div>
-  <footer class="footer"><span>JARVIS TECH CITY ATLAS</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
+  <footer class="footer"><span>JARVIS TECH CITY · SIMULATED DATA</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
 </main>
+<script src="simulation.js"></script>
+<script src="city-layout.js"></script>
 <script>
 const icons = {
   city:'<path d="M3 21V10l6-3v14m0 0V4l7-2v19m0 0v-9l5 3v6H3m9-14h1m-1 4h1m-1 4h1"/>',
@@ -174,17 +262,20 @@ const icons = {
   compass:'<path d="m12 2 7 17-7-4-7 4z" fill="currentColor" fill-opacity=".38"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
-const districts = [
-  {id:"tower", name:"Jarvis Tower", color:"#63f0d7", use:"City operations", x:6, y:4.4, height:4.1, copy:"The city’s tallest landmark houses its operations center and an observation deck overlooking the harbour."},
-  {id:"chip", name:"AI Labs", color:"#bc9aff", use:"Research and robotics", x:2.35, y:4.95, height:2.25, copy:"Researchers and builders share a campus for robotics, computing, and experimental prototypes."},
-  {id:"code", name:"Dev District", color:"#7cb8ff", use:"Studios and workshops", x:8.85, y:2.25, height:2.65, copy:"Independent studios, coworking spaces, and open workshops line the streets where new projects take shape."},
-  {id:"leaf", name:"Green Grid", color:"#9ce684", use:"Energy and urban gardens", x:9.7, y:6.35, height:1.2, copy:"Rooftop farms, public gardens, and a district microgrid share space on the city’s eastern edge."},
-  {id:"waves", name:"Innovation Docks", color:"#ffad9e", use:"Waterfront and events", x:4.45, y:8.3, height:.88, copy:"Converted piers host exhibitions and public demos, with a promenade that follows the harbour."}
-];
+const { districts, buildings, outline, distance, fitsIsland, random } = CityLayout;
 const $ = id => document.getElementById(id);
 document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 const canvas = $("skyline");
-const ctx = canvas.getContext("2d");
+const display = canvas.getContext("2d");
+const scene = document.createElement("canvas");
+let ctx = scene.getContext("2d");
+let pixelRatio = 1;
+let cachedScene = "";
+let playback = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let trafficTime = 0;
+let storedMinutes = 0;
+let lastFrame;
+let sim = CityModel.scenario(CityModel.initialMinute, false, false);
 const map = $("map");
 const view = {zoom:1, x:0, y:0, width:0, height:0, unit:1};
 let selected = districts[0];
@@ -220,38 +311,12 @@ function select(district) {
   $("detail-title").textContent = district.name;
   $("detail-copy").textContent = district.copy;
   $("detail-tag").textContent = "District "+String(districts.indexOf(district)+1).padStart(2,"0");
+  updateDistrictStats();
+  $("visit-link").href="ride.html?minute="+sim.minute+"&place="+district.id;
   $("detail-icon").innerHTML = icon(district.id);
   $("detail-title").closest(".details").style.setProperty("--district", district.color);
 }
 
-let seed = 8317;
-function random() {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
-
-const buildings = [];
-for (let row=0;row<9;row++) {
-  for (let col=0;col<11;col++) {
-    if ((row===0 && (col<2 || col>8)) || (row===8 && (col<2 || col>8)) || (col===0 && row>5) || (col===10 && row>6)) continue;
-    for (let lot=0;lot<3;lot++) {
-      const x=col+.28+(lot%2)*.43+random()*.08;
-      const y=row+.27+Math.floor(lot/2)*.44+random()*.08;
-      const closest = districts.reduce((a,b) => distance(b,{x,y})<distance(a,{x,y}) ? b : a);
-      if (distance(closest,{x,y})<.6 || (closest.id==="leaf" && random()<.32)) continue;
-      const center = Math.max(0,1-Math.hypot((x-5.5)*.17,(y-4)*.22));
-      const height = .18+Math.pow(random(),1.55)*(center*2.35+.58);
-      const w = .22+random()*.13;
-      const d = .23+random()*.17;
-      buildings.push({x,y,w,d,height,color:closest.color,landmark:false,glint:random()});
-    }
-  }
-}
-for (const district of districts) {
-  buildings.push({...district,w:district.id==="tower"?.83:.62,d:district.id==="tower"?.72:.65,landmark:true,glint:.85});
-}
-buildings.sort((a,b) => a.x+a.y-b.x-b.y);
 const flecks = Array.from({length:520},()=>[random(),random(),random(),random()]);
 
 function point(x,y,z=0) {
@@ -265,79 +330,263 @@ function path(points, fill, stroke, width=1) {
   if (fill) { ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=width; ctx.stroke(); }
 }
-const outline = [[0,2],[2,0],[9,0],[11,2],[11,7],[9,9],[2,9],[0,7]];
-function drawIsland() {
-  path(outline.map(([x,y])=>point(x,y,-.27)), "#0d2333", "#236174", 1);
-  path(outline.map(([x,y])=>point(x,y)).concat([point(...outline[0])]), "#132637", "#457885", 1.1);
-  for (let y=1;y<9;y++) {
-    const left=y<2?2-y:Math.max(0,y-7);
-    const right=y<2?9+y:Math.min(11,18-y);
-    path([point(left,y,.01),point(right,y,.01)],null,y===4?"#397f87":"#25495d",y===4?1.2:.65);
+const trees = Array.from({length:140}, (_, index) => ({
+  x: index<95 ? 9.1+random()*1.68 : 1.2+random()*8.2,
+  y: index<95 ? 4.6+random()*2.1 : 8.59+random()*.29,
+  size:.038+random()*.038
+})).filter(tree=>fitsIsland(tree.x,tree.y,.07,.07) &&
+  buildings.every(building=>distance(tree,building)>Math.max(building.w,building.d)*.67));
+const metroLine = [[6.14,-2],[6.14,1],[6.14,4.2],[6.14,8.85]];
+const roadLoops = [
+  [[1,1],[10,1],[10,8],[1,8],[1,1]],
+  [[2,2],[9,2],[9,7],[2,7],[2,2]],
+  [[3,3],[8,3],[8,6],[3,6],[3,3]],
+  [[4,1],[7,1],[7,8],[4,8],[4,1]],
+  [[1,4],[10,4],[10,5],[1,5],[1,4]]
+];
+const ferryLine = [[-.9,10.4],[3.2,10.4],[6,10.4],[8.9,10.2],[11.6,9.6],[11.9,7.5]];
+const lights = Array.from({length:100},(_,i)=>({
+  phase:random(), speed:.7+random()*.6, lane:i%2===0?.045:-.045, line:i%roadLoops.length,
+  paint:["#fff0d6","#e7f3ff","#fbd28d","#edb0a8"][i%4]
+}));
+const parkedBoats = [[3.76,9.38],[4.28,9.56],[4.73,9.35],[5.26,9.62],[6.1,9.55]];
+const occluders = [];
+let palette;
+
+function tint(night, day, light) {
+  const low=parseInt(night.slice(1),16);
+  const high=parseInt(day.slice(1),16);
+  const channel = shift => Math.round(((low>>shift)&255)*(1-light)+((high>>shift)&255)*light);
+  return "rgb("+channel(16)+","+channel(8)+","+channel(0)+")";
+}
+function surface(x0,y0,x1,y1,z,fill,stroke,width) {
+  path([point(x0,y0,z),point(x1,y0,z),point(x1,y1,z),point(x0,y1,z)],fill,stroke,width);
+}
+function drawDistrictGround() {
+  const {light, street, curb}=palette;
+  const u=view.unit*view.zoom;
+  const coast=outline.map(([x,y])=>point(x,y));
+  const mainland=[[3.4,-3.15],[5.7,-2.57],[7.3,-2.58],[9.7,-3.05],[14,-4.75],[25,-13],[4,-17]];
+  path(mainland.map(([x,y])=>point(x,y)),tint("#223438","#7d8b79",light),curb,1);
+  road(point(6,-5.8,.014),point(6,-2.6,.014),true);
+  road(point(4.7,-3.36,.014),point(8.65,-3.36,.014),false);
+  path(outline.map(([x,y])=>point(x,y,-.25)), tint("#15293b","#59747b",light), tint("#345c70","#aec3b6",light), 1);
+  path(coast, tint("#24363f","#879487",light));
+  path([...coast,coast[0]],null,tint("#67818a","#d8d8c7",light),Math.max(1,u*.068));
+  for(let row=0;row<9;row++){
+    for(let col=0;col<11;col++){
+      if(!fitsIsland(col+.5,row+.5,.38,.38)) continue;
+      const green = (col>=9 && row>=4 && row<=6) || (row===8 && col>=3 && col<=8);
+      const lot = green ? tint("#253d39","#789069",light) : tint("#38505c","#a0a8a0",light);
+      surface(col+.12,row+.12,col+.88,row+.88,.008,lot);
+    }
   }
-  for (let x=1;x<11;x++) {
-    const top=Math.max(0,2-x,x-9);
-    const bottom=Math.min(9,7+x,18-x);
-    path([point(x,top,.01),point(x,bottom,.01)],null,x===6?"#4cadad":"#315467",x===6?1.25:.65);
+  for(let y=1;y<9;y++){
+    const left=Math.max(0,2-y,y-7),right=Math.min(11,9+y,18-y);
+    road(point(left,y,.014),point(right,y,.014),y===4);
   }
-  for (let i=0;i<6;i++) {
-    const x=3.4+i*.48;
-    path([point(x,8.95),point(x+.28,8.95),point(x+.28,9.75),point(x,9.75)],"#172b39","#61454e",.65);
+  for(let x=1;x<11;x++){
+    const top=Math.max(0,2-x,x-9),bottom=Math.min(9,7+x,18-x);
+    road(point(x,top,.016),point(x,bottom,.016),x===6);
   }
-  for (let i=0;i<8;i++) {
-    const y=3.15+i*.52;
-    path([point(9.85,y),point(10.63,y),point(10.63,y+.31),point(9.85,y+.31)],"#1b3b3a");
+  road(point(6,-2.6,.016),point(6,0,.016),true);
+  path([point(6.2,-2.6,.03),point(6.2,0,.03)],null,curb,1);
+  path([point(5.8,-2.6,.03),point(5.8,0,.03)],null,curb,1);
+  path([point(6.14,-2,.12),point(6.14,8.85,.12)],null,street,Math.max(2,u*.1));
+  for(const x of [6.105,6.175]){
+    path([point(x,-2,.13),point(x,8.85,.13)],null,tint("#678a99","#d2d9d6",light),.8);
   }
+  for(const y of [1.7,4.15,7.1]){
+    surface(6.21,y,6.37,y+.63,.14,tint("#819fae","#dae1d8",light));
+  }
+  for(let i=0;i<6;i++){
+    const x=3.4+i*.53;
+    surface(x,8.9,x+.28,9.78,.01,tint("#3b4650","#a3957f",light),curb,.7);
+  }
+  for(const [x,y] of parkedBoats) drawBoat(x,y,.24,false);
+  trees.forEach(tree=>{
+    const [x,y]=point(tree.x,tree.y,.0);
+    const [tx,ty]=point(tree.x,tree.y,tree.size*4);
+    path([[x,y],[tx,ty]],null,tint("#5b4b40","#6d5c4c",light),1);
+    ctx.beginPath();ctx.arc(tx,ty,Math.max(1,tree.size*u),0,Math.PI*2);
+    ctx.fillStyle=tint("#34534a","#55784c",light);ctx.fill();
+  });
+}
+function road(start,end,arterial) {
+  const u=view.unit*view.zoom;
+  const width=Math.max(1.4,u*(arterial?.25:.17));
+  path([start,end],null,palette.curb,width+1.4);
+  path([start,end],null,palette.street,width);
+  if(arterial){
+    ctx.setLineDash([Math.max(2,u*.13),Math.max(2,u*.1)]);
+    path([start,end],null,palette.lane,.68);
+    ctx.setLineDash([]);
+  }
+}
+function drawShadow(building) {
+  const {x,y,w,d,height}=building;
+  if (palette.light<.15) return;
+  const sunAngle=Math.PI*(sim.hour-6)/13;
+  const offset=height*.45;
+  const dx=offset*Math.cos(sunAngle);
+  const dy=-offset*.58;
+  path([point(x-w/2,y-d/2),point(x+w/2,y+d/2),point(x+w/2+dx,y+d/2+dy),
+    point(x-w/2+dx,y-d/2+dy)],"rgba(19,34,41,.2)");
 }
 function drawBuilding(b) {
   const {x,y,w,d,height,color,landmark,glint}=b;
   const x0=x-w/2,x1=x+w/2,y0=y-d/2,y1=y+d/2;
   const top=[point(x0,y0,height),point(x1,y0,height),point(x1,y1,height),point(x0,y1,height)];
-  path([top[1],top[2],point(x1,y1),point(x1,y0)],landmark?"#193e55":"#152d45");
-  path([top[2],top[3],point(x0,y1),point(x1,y1)],landmark?"#285568":"#214059");
-  path(top,landmark?"#315676":"#27445b",landmark?color+"a0":"#497086",landmark?1:.36);
-  const columns=landmark?5:2;
-  const floors=Math.ceil(height*7);
-  for (let floor=1;floor<floors;floor++) {
+  const back=point(x1,y0), front=point(x1,y1), left=point(x0,y1);
+  const east=[top[1],top[2],front,back], south=[top[2],top[3],left,front];
+  path(east,landmark?palette.glassShade:palette.shade);
+  path(south,landmark?palette.glass:palette.wall);
+  path(top,landmark?palette.landmarkRoof:palette.roof,palette.edge,landmark?.85:.5);
+  occluders.push({depth:x+y, polygons:[top,east,south], bounds:[
+    Math.min(top[1][0],top[3][0]),Math.min(...top.map(p=>p[1])),
+    Math.max(top[1][0],top[3][0]),front[1]
+  ]});
+  const columns=landmark?5:Math.max(2,Math.round(w*8));
+  const floors=Math.ceil(height*8);
+  for(let floor=1;floor<floors;floor++){
     const z=height*floor/floors;
-    for (let col=0;col<columns;col++) {
-      const fraction=(col+.23)/columns;
-      const opacity=(floor*17+col*7+Math.floor(glint*101))%13;
-      const alpha=opacity<4?"22":opacity<9?"75":"da";
-      path([point(x0+fraction*w,y1,z),point(x0+(fraction+.45/columns)*w,y1,z)],null,color+alpha,landmark?1.15:.7);
-      if (landmark || (floor+col)%3!==0) {
-        path([point(x1,y0+fraction*d,z),point(x1,y0+(fraction+.43/columns)*d,z)],null,color+(opacity>8?"9a":"3f"),landmark?.9:.56);
+    for(let col=0;col<columns;col++){
+      const fraction=(col+.19)/columns;
+      const pattern=(floor*17+col*7+Math.floor(glint*101))%13;
+      const windowColor=palette.light<.38 && pattern>4
+        ? (landmark?color:"#ffdca0")+(pattern>8?"d8":"68")
+        : palette.window;
+      path([point(x0+fraction*w,y1,z),point(x0+(fraction+.52/columns)*w,y1,z)],null,windowColor,landmark?1.15:.68);
+      if(pattern%4!==0){
+        path([point(x1,y0+fraction*d,z),point(x1,y0+(fraction+.48/columns)*d,z)],null,windowColor,landmark?.96:.55);
       }
     }
   }
-  if (landmark) {
-    path([top[2],point(x1,y1)],null,color+"a0",1);
-    path([point(x,y,height),point(x,y,height+.32)],null,color,1.25);
+  if(landmark){
+    surface(x-w*.33,y-d*.31,x+w*.34,y+d*.32,height+.13,palette.glass,palette.edge,.7);
+    path([point(x,y,height+.09),point(x,y,height+.32)],null,palette.edge,1.25);
     const p=point(x,y,height+.33);
-    ctx.fillStyle=color;ctx.beginPath();ctx.arc(...p,1.8,0,Math.PI*2);ctx.fill();
-  } else if (glint>.7) {
-    path([point(x-.07,y-.04,height+.01),point(x+.07,y-.04,height+.01),point(x+.07,y+.04,height+.01),point(x-.07,y+.04,height+.01)],"#648394");
+    ctx.fillStyle="#ffaaa1";ctx.beginPath();ctx.arc(...p,1.5,0,Math.PI*2);ctx.fill();
+  } else if(glint>.6){
+    surface(x-w*.23,y-d*.24,x+w*.21,y+d*.2,height+.051,glint>.82?"#385b70":palette.landmarkRoof,palette.edge,.38);
   }
 }
-function draw() {
-  frame=0;
+function insidePolygon(x,y,polygon) {
+  let sign=0;
+  for(let index=0;index<polygon.length;index++){
+    const [ax,ay]=polygon[index];
+    const [bx,by]=polygon[(index+1)%polygon.length];
+    const current=Math.sign((bx-ax)*(y-ay)-(by-ay)*(x-ax));
+    if(current && sign && current!==sign) return false;
+    if(current) sign=current;
+  }
+  return true;
+}
+function visibleAt(pixelX,pixelY,depth) {
+  return !occluders.some(({depth:buildingDepth,polygons,bounds:[left,top,right,bottom]})=>
+    buildingDepth>depth && pixelX>=left && pixelX<=right && pixelY>=top && pixelY<=bottom &&
+    polygons.some(poly=>insidePolygon(pixelX,pixelY,poly)));
+}
+function route(points) {
+  let distance=0;
+  const segments=points.slice(1).map(([x,y],i)=>{
+    const [sx,sy]=points[i],length=Math.hypot(x-sx,y-sy);
+    distance+=length;
+    return {sx,sy,dx:(x-sx)/length,dy:(y-sy)/length,length};
+  });
+  return {segments,distance};
+}
+const roads=roadLoops.map(route);
+const metro=route(metroLine);
+const ferry=route(ferryLine);
+function locationOn({segments,distance},progress) {
+  let remaining=distance*((progress%1+1)%1);
+  for(const segment of segments){
+    if(remaining<=segment.length) return {
+      x:segment.sx+segment.dx*remaining,y:segment.sy+segment.dy*remaining,dx:segment.dx,dy:segment.dy
+    };
+    remaining-=segment.length;
+  }
+  return {x:segments[0].sx,y:segments[0].sy,dx:segments[0].dx,dy:segments[0].dy};
+}
+function drawVehicle({x,y,dx,dy},z,color,length,width,reverse=false) {
+  const [px,py]=point(x,y,z);
+  if (!visibleAt(px,py,x+y)) return;
+  const start=point(x-dx*length*.5,y-dy*length*.5,z);
+  const end=point(x+dx*length*.5,y+dy*length*.5,z);
+  ctx.lineCap="round";
+  path([start,end],null,"#172330",width+1.05);
+  path([start,end],null,color,width);
+  if(palette.light<.55){
+    const [fx,fy]=reverse?start:end;
+    const [rx,ry]=reverse?end:start;
+    ctx.fillStyle="#ffecc4";ctx.fillRect(fx-.6,fy-.6,1.2,1.2);
+    ctx.fillStyle="#f97b6b";ctx.fillRect(rx-.5,ry-.5,1,1);
+  }
+  ctx.lineCap="butt";
+}
+function drawBoat(x,y,length,underway,dx=0,dy=1) {
+  if(underway){
+    path([point(x-dx*.62+dy*.12,y-dy*.62-dx*.12),point(x,y),point(x-dx*.62-dy*.12,y-dy*.62+dx*.12)],null,palette.wake,.9);
+  }
+  path([point(x-dx*length/2,y-dy*length/2,.04),point(x+dx*length/2,y+dy*length/2,.04)],null,"#233948",underway?4.8:3);
+  path([point(x-dx*length*.31,y-dy*length*.31,.07),point(x+dx*length*.42,y+dy*length*.42,.07)],null,"#d1d9d5",underway?3.5:2);
+}
+function drawTraffic() {
+  const quantity=Math.min(lights.length,Math.round(sim.roadTrips/47)+5);
+  for(let i=0;i<quantity;i++){
+    const car=lights[i], reverse=car.lane<0;
+    const onRoad=locationOn(roads[car.line],car.phase+trafficTime*.012*car.speed*(reverse?-1:1));
+    onRoad.x+=onRoad.dy*car.lane;
+    onRoad.y-=onRoad.dx*car.lane;
+    drawVehicle(onRoad,.029,car.paint,.11,Math.max(1.3,view.zoom*1.6),reverse);
+  }
+  const trains=$("transit").checked?4:2;
+  for(let i=0;i<trains;i++){
+    const position=((trafficTime*.042+i/trains)%1)*2;
+    const onRail=locationOn(metro,position<=1?position:2-position);
+    onRail.x+=position<=1?.041:-.041;
+    drawVehicle(onRail,.21,"#9ce9ff",.39,Math.max(2,view.zoom*2),position>1);
+  }
+  const position=(trafficTime*.022+.4)%1*2;
+  const boat=locationOn(ferry,position<=1?position:2-position);
+  const direction=position<=1?1:-1;
+  drawBoat(boat.x,boat.y,.44,true,boat.dx*direction,boat.dy*direction);
+}
+function drawScene() {
   const {width,height}=view;
-  const sea=ctx.createRadialGradient(width*.49,height*.56,18,width*.49,height*.53,Math.max(width*.65,height*.72));
-  sea.addColorStop(0,"#122d45");sea.addColorStop(.55,"#0c1b30");sea.addColorStop(1,"#070e1c");
+  const light=Math.round(Math.min(1,sim.sun*1.75+.05)*24)/24;
+  palette={
+    light, street:tint("#18232d","#666e73",light), curb:tint("#3b505a","#bfc4ba",light),
+    lane:tint("#667a7d","#e2daba",light), wake:tint("#55788f","#b9d6cd",light),
+    shade:tint("#1f3348","#647c86",light), wall:tint("#2e465a","#9dadb1",light),
+    glassShade:tint("#21405b","#4e7483",light), glass:tint("#34556d","#769ba7",light),
+    roof:tint("#3a5061","#c4c9c4",light), landmarkRoof:tint("#536a7c","#cbd8d7",light),
+    edge:tint("#8198a9","#ecede2",light), window:tint("#5c7282","#466170",light)
+  };
+  const sea=ctx.createRadialGradient(width*.51,height*.53,14,width*.51,height*.52,Math.max(width*.69,height*.75));
+  sea.addColorStop(0,tint("#25465e","#567e8c",light));
+  sea.addColorStop(.55,tint("#142a40","#3c6477",light));
+  sea.addColorStop(1,tint("#0a1729","#274c63",light));
   ctx.fillStyle=sea;ctx.fillRect(0,0,width,height);
-  ctx.strokeStyle="#54759118";ctx.lineWidth=.55;
+  for(const [x,y,lightness,length] of flecks){
+    ctx.fillStyle=lightness>.62?"#d6f0ed40":"#a9d2e626";
+    ctx.fillRect(x*width,y*height,.5+length*8,.63);
+  }
+  drawDistrictGround();
+  ctx.save();
   ctx.beginPath();
-  for(let x=-height*2;x<width+height*2;x+=38) {
-    ctx.moveTo(x,0);ctx.lineTo(x+height*1.35,height);
-    ctx.moveTo(x,0);ctx.lineTo(x-height*1.35,height);
-  }
-  ctx.stroke();
-  for (const [x,y,light,length] of flecks) {
-    ctx.fillStyle=light>.57?"#6bb9d52e":"#4a78a225";
-    ctx.fillRect(x*width,y*height,.5+length*4,.65);
-  }
-  drawIsland();
+  ctx.moveTo(...point(...outline[0]));
+  outline.slice(1).forEach(([x,y])=>ctx.lineTo(...point(x,y)));
+  ctx.closePath();ctx.clip();
+  buildings.forEach(drawShadow);
+  ctx.restore();
+  occluders.length=0;
   buildings.forEach(drawBuilding);
-  for (const district of districts) {
+}
+function positionPins() {
+  const {width,height}=view;
+  for(const district of districts){
     const pin=pinButtons.get(district.id);
     const [x,y]=point(district.x,district.y,district.height+.37);
     pin.style.left=x+"px";
@@ -346,15 +595,102 @@ function draw() {
     pin.style.visibility=x<5||x>width-5||y<5||y>height-5?"hidden":"visible";
   }
 }
+const number = new Intl.NumberFormat("en-US");
+const formatPower = value => value.toFixed(1)+" MW";
+function updateDistrictStats() {
+  const index=districts.indexOf(selected);
+  $("district-residents").textContent=number.format(CityModel.districts[index].residents);
+  $("district-load").textContent=formatPower(sim.districtLoads[index]);
+}
+function updateDashboard() {
+  const time=String(Math.floor(sim.minute/60)).padStart(2,"0")+":"+String(sim.minute%60).padStart(2,"0");
+  $("time").value=sim.minute;
+  $("time").setAttribute("aria-valuetext",time);
+  $("city-clock").value=time;
+  $("visit-link").href="ride.html?minute="+sim.minute+"&place="+selected.id;
+  $("weather").textContent=Math.round(sim.temperature)+" °C";
+  $("road-traffic").textContent=number.format(sim.roadTrips)+"/h";
+  $("road-delay").textContent=sim.delay?sim.delay+" min average delay":"Free-flow traffic";
+  $("road-delay").dataset.alert=sim.delay>8;
+  $("power-demand").textContent=formatPower(sim.load);
+  $("local-power").textContent=formatPower(sim.generation)+" local generation";
+  $("battery-charge").textContent=Math.round(100*sim.stored/CityModel.storageCapacity)+"%";
+  $("grid-status").textContent=sim.unmet>.05
+    ? formatPower(sim.unmet)+" unmet demand"
+    : sim.imports>.05 ? formatPower(sim.imports)+" grid import"
+    : sim.battery<-.05 ? "Charging on surplus" : "Local supply";
+  $("grid-status").dataset.alert=sim.unmet>.05;
+  $("metro-flow").textContent=number.format(sim.transitTrips)+" METRO TRIPS / H";
+  updateDistrictStats();
+}
+function draw(now) {
+  frame=0;
+  if(!view.width || !display) return;
+  const elapsed=lastFrame===undefined?0:Math.min(.15,(now-lastFrame)/1000);
+  lastFrame=now;
+  if(playback){
+    const speed=Number($("speed").value);
+    trafficTime+=elapsed*Math.sqrt(speed)/(1+sim.delay*.028);
+    storedMinutes+=elapsed*speed*2;
+    if(storedMinutes>=1){
+      const heatwave=$("heatwave").checked, transit=$("transit").checked;
+      const steps=Math.floor(storedMinutes);
+      for(let step=0;step<steps;step++) sim=CityModel.advance(sim,heatwave,transit);
+      storedMinutes-=steps;
+      updateDashboard();
+    }
+  }
+  const sceneKey=[view.width,view.height,view.x,view.y,view.zoom,Math.floor(sim.minute/10),pixelRatio].join("/");
+  if(cachedScene!==sceneKey){
+    ctx=scene.getContext("2d");
+    drawScene();
+    positionPins();
+    cachedScene=sceneKey;
+  }
+  ctx=display;
+  ctx.drawImage(scene,0,0,view.width,view.height);
+  drawTraffic();
+  if(playback) redraw();
+}
 function redraw() { if (!frame) frame=requestAnimationFrame(draw); }
+function setPlayback(playing) {
+  playback=playing;
+  lastFrame=undefined;
+  $("playback").textContent=playing?"Pause":"Play";
+  $("run-status").textContent=playing?"SIMULATION RUNNING":"SIMULATION PAUSED";
+  redraw();
+}
+function replayFrom(minute) {
+  sim=CityModel.scenario(minute,$("heatwave").checked,$("transit").checked);
+  storedMinutes=0;
+  updateDashboard();
+  redraw();
+}
+$("playback").addEventListener("click",()=>setPlayback(!playback));
+$("time").addEventListener("input",event=>{
+  setPlayback(false);
+  replayFrom(Number(event.target.value));
+});
+for(const control of ["heatwave","transit"]){
+  $(control).addEventListener("change",()=>replayFrom(sim.minute));
+}
+$("population").textContent=number.format(CityModel.population);
+$("job-count").textContent=number.format(CityModel.jobs)+" jobs";
+updateDashboard();
+setPlayback(playback);
+
 new ResizeObserver(() => {
   const {clientWidth:width,clientHeight:height}=map;
-  if (!width || !height || !ctx) return;
-  const pixelRatio=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
-  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  if(!width || !height || !display) return;
+  pixelRatio=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=scene.width=Math.round(width*pixelRatio);
+  canvas.height=scene.height=Math.round(height*pixelRatio);
+  for(const context of [display,scene.getContext("2d")]){
+    context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  }
   view.width=width;view.height=height;
-  view.unit=Math.min(width/24,height/15.8);
+  view.unit=Math.min(width/23.6,height/13.6);
+  cachedScene="";
   redraw();
 }).observe(map);
 
