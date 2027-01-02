@@ -157,6 +157,11 @@ function hydrate(raw){
     if(timeAt(data.elapsed).total!==total) data.elapsed=(total-FIRST_MINUTE)/MINUTES_PER_SECOND;
   }
   const saved=raw?.syndicate;
+  data.discoveries={hillStation:!!raw?.discoveries?.hillStation,kailashOverlook:!!raw?.discoveries?.kailashOverlook};
+  group.tributeByDistrict=districtMap(0);
+  for(const {id} of districts) group.tributeByDistrict[id]=safe(saved?.tributeByDistrict?.[id]);
+  group.tributeDay=safe(saved?.tributeDay)||timeAt(data.elapsed).day;
+  group.intercepts=safe(saved?.intercepts);
   group.penthouseBadge=saved?.penthouseBadge===true;
   group.report=typeof saved?.report==="string"?saved.report.slice(0,140):"";
   data.reactions={};
@@ -204,10 +209,20 @@ function saveCity(){
     if(JSON.stringify(remote)!==lastSnapshot){
       const previous=JSON.parse(lastSnapshot);
       const latest=hydrate(remote);
-      city.credits=Math.max(0,latest.credits+city.credits-previous.credits);
+      for(const id of Object.keys(city.discoveries)) city.discoveries[id] ||= latest.discoveries[id];
+      let duplicate=0;
+      for(const {id} of districts){
+        const paid=latest.syndicate.tributeByDistrict[id];
+        const local=city.syndicate.tributeByDistrict[id];
+        duplicate+=Math.max(0,Math.min(local,paid)-(previous.syndicate.tributeByDistrict?.[id]??0));
+      }
+      city.credits=Math.max(0,latest.credits+city.credits-previous.credits-duplicate);
       for(const key of ["syndicate","heat","muted","theme","rate","reactions"]){
         if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
       }
+      const group=city.syndicate;
+      group.tributeDay=Math.max(group.tributeDay,latest.syndicate.tributeDay);
+      for(const {id} of districts) group.tributeByDistrict[id]=Math.max(group.tributeByDistrict[id],latest.syndicate.tributeByDistrict[id]);
       city.visits=[...new Set([...city.visits,...latest.visits])];
       for(const [route,seconds] of Object.entries(latest.bestTimes)){
         city.bestTimes[route]=Math.min(city.bestTimes[route]??Infinity,seconds);
@@ -226,6 +241,15 @@ function saveCity(){
   checkOperation();
   for(const [id,r] of Object.entries(city.reactions)) if(r.until<=Date.now()) delete city.reactions[id];
   updateClock();
+  const group=city.syndicate;
+  if(city.day>group.tributeDay){
+    const payment=(city.day-group.tributeDay)*25;
+    for(const {id} of districts) if(group.turfControlByDistrict[id]>=100){
+      group.tributeByDistrict[id]+=payment;
+      city.credits+=payment;
+    }
+    group.tributeDay=city.day;
+  }
   city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
   for(const c of city.citizens){
     c.relationships=Object.fromEntries(PEOPLE.filter(p=>p.id!==c.id).map(p=>[p.id,city.pairs[pairKey(p.id,c.id)]?.affinity??0]));
@@ -411,7 +435,7 @@ function installTerminal(dialog,onDispatch){
   function refresh(){
     const group=city.syndicate;
     status.textContent=[group.rank,group.penthouseBadge?"◆ Penthouse badge":"",group.influence+" influence","$"+city.credits,"Heat "+city.heat,group.takenVehiclesCount+" rides taken",
-      contractText(),districts.map(d=>d.name+" "+group.turfControlByDistrict[d.id]+"%").join(" · ")].filter(Boolean).join(" · ");
+      contractText(),"Tribute · $25/day at 100% control",districts.map(d=>d.name+" "+group.turfControlByDistrict[d.id]+"% · $"+group.tributeByDistrict[d.id]+" paid").join(" · ")].filter(Boolean).join(" · ");
     buttons.forEach((el,i)=>el.disabled=!!group.activeContract||!eligible(routes[i]));
     cancel.hidden=!group.activeContract;
     cool.disabled=!city.heat||city.credits<25;
@@ -489,6 +513,7 @@ function peopleStep(dt,physicalEncounters=false){
   if(checkOperation()) saveCity();
   city.elapsed+=dt;
   updateClock();
+  if(city.day>city.syndicate.tributeDay) saveCity();
   const phase=timeAt(city.elapsed).phase;
   for(const citizen of city.citizens){
     const person=peopleById[citizen.id];

@@ -48,3 +48,13 @@ In the Jarvis Tower lobby, take the lift to Level 32. Walk up to the glass desk 
 | Citywide Summit Sweep | City Boss · 100 | Follow all five markers in order with one or two stars. Starting from zero adds one star. | $400, 30 influence and a permanent penthouse badge |
 
 Operations grant rewards only on completion. Use the same browser and origin when switching views. Run `node tests/operations.cjs` from the repository root to verify the shared source and contract rules. After installing the existing 3D development dependencies, run `node tests/crowd.mjs` and `node tests/interiors.mjs` to check crowd limits, evening groups and all lobby layouts.
+
+## North road and the overlook
+
+Start at [Jarvis Harbour](https://jarvistechcity.vercel.app/after-hours/ride.html?place=harbour) for a continuous climb. Hold **W** or the forward arrow. Cross the bridge on the straight avenue. With Kailash Parwat selected, steering assistance follows the north road beyond the bridge while you accelerate. Manual turns override it. Release the throttle and brake on the overlook plateau to clear heat. The atlas records your Hill Station and Kailash Parwat visits and offers direct links to both locations.
+
+When heat is active, pink markers on the street map show the convoy between Innovation Docks and Jarvis Tower. Approach within 18 m to bribe it for $30, close to 6 m and press **E** to intercept for $60 and one extra star, or open a 42 m gap to lose a star. A bribe also removes one star. Convoys and patrols stay out of the sanctuary.
+
+A district at 100% turf control pays $25 at each city midnight. Check Level 32 for the daily rate and cumulative tribute. The two views share discoveries and tribute on the same browser origin.
+
+Run all checks after the usual development install with `node tests/operations.cjs`, `node tests/crowd.mjs`, `node tests/interiors.mjs` and `node tests/highlands.mjs`.

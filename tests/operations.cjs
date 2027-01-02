@@ -62,3 +62,24 @@ assert.equal(expired.syndicate.activeContract,null);
 assert.equal(expired.credits,0);
 assert.equal(expired.syndicate.turfControlByDistrict.waves,0);
 console.log("Shared source, unlocks, route order, saves, bonuses, badge and failure cases passed.");
+
+localStorage.clear();
+const first=load().engine;
+first.city.syndicate.turfControlByDistrict.tower=100;
+first.city.syndicate.turfControlByDistrict.leaf=90;
+first.city.discoveries.hillStation=true;
+first.saveCity();
+const other=load().engine;
+other.city.discoveries.kailashOverlook=true;
+for(const tab of [first,other]){
+  tab.city.elapsed=236.24;
+  tab.peopleStep(.02,true);
+  tab.saveCity();
+}
+const saved=load().engine.city;
+assert.equal(saved.day,2);
+assert.equal(saved.credits,25);
+assert.equal(saved.syndicate.tributeByDistrict.tower,25);
+assert.equal(saved.syndicate.tributeByDistrict.leaf,0);
+assert(saved.discoveries.hillStation&&saved.discoveries.kailashOverlook);
+console.log("Discoveries and one midnight tribute across two writers passed.");

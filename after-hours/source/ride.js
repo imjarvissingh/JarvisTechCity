@@ -1,3 +1,6 @@
+import { highlands } from "./highlands.js";
+import { rivals, waterfront } from "./coast.js";
+import { routeX, sanctuary, hillStation, WORLD_ZONES, getTerrainHeight, getTerrainNormal } from "./terrain-and-road.js";
 import { createCrowd } from "./pedestrians.js";
 import * as THREE from "three";
 import { box, grid, mainland, makeStreetScene, material } from "./street-scene.js";
@@ -21,7 +24,7 @@ function startGame() {
   renderer.domElement.setAttribute("aria-label","3D city");
   viewport.append(renderer.domElement);
 
-  const camera=new THREE.PerspectiveCamera(65,1,.06,500);
+  const camera=new THREE.PerspectiveCamera(65,1,.06,1400);
   const cameraRig=new THREE.Group();
   cameraRig.rotation.order="YXZ";
   cameraRig.add(camera);
@@ -43,12 +46,17 @@ function startGame() {
   };
   const {scene:street,buildings,updateLighting}=makeStreetScene(outline,rawBuildings,hour);
   street.add(cameraRig);
+  const landscape=highlands(street),coast=waterfront(street,buildings);
+  const convoy=rivals(street,world,$("bribe"));
   const crowd=createCrowd(street,buildings,districts,world,viewport);
   const buildingById=new Map(buildings.map(building=>[building.id,building]));
   const districtById=new Map(districts.map(district=>[district.id,district]));
   const jarvis=buildingById.get("tower");
   const defaultStart={x:6*grid,z:5*grid+2.3,yaw:0};
   const landmarks=[
+    {id:"hillStation",name:"Hill Station",...hillStation,note:"North road · mountain tea"},
+    {id:"kailashOverlook",name:"Kailash Parwat",...WORLD_ZONES.overlookCenter,note:"North road · peaceful overlook"},
+    {id:"harbour",name:"Jarvis Harbour",x:150,z:213,note:"North road · start the full climb"},
     {id:"office", name:"Your office", district:"tower", building:jarvis, x:jarvis.x, z:jarvis.doorZ, note:"Jarvis Tower · level 32"},
     {id:"park",name:"Green Grid gardens",district:"leaf",x:9.55*grid,z:6.94*grid,note:"Outdoor · pocket park"},
     {id:"promenade",name:"Harbour promenade",district:"waves",x:5.3*grid,z:8.95*grid,note:"Outdoor · waterfront"}
@@ -164,6 +172,13 @@ function startGame() {
     return car;
   }
   const cars=Array.from({length:14},(_,i)=>streetRide(i));
+  for(const x of [155,166]){
+    const sedan=makeSportsCar("#0c1017");
+    sedan.position.set(x,.06,123.2);sedan.rotation.y=-Math.PI/2;
+    sedan.userData={kind:1,parked:true,executive:true};
+    box(sedan,"#12171f",0,1.21,.45,1.62,.15,1.74);
+    street.add(sedan);cars.push(sedan);
+  }
   function parkSelected(){
     if(!selectedRide) return;
     selectedRide.userData.parked=true;
@@ -180,7 +195,7 @@ function startGame() {
     else if(driving) parkedCar={...position};
     selectedRide=car;
     if(kind===0) car.getObjectByName("rider").visible=true;
-    if(!car.userData.parked){
+    if(!car.userData.parked&&!sanctuary(position)){
       const city=world.city;
 
       city.syndicate.takenVehiclesCount++;
@@ -191,13 +206,17 @@ function startGame() {
       world.saveCity();
     }
     car.userData.parked=true;
-    position={x:car.position.x,z:car.position.z,yaw:car.rotation.y};
+    position={x:car.position.x,z:car.position.z,yaw:car.userData.roadYaw??car.rotation.y};
     driving=kind!==0;mounted=!driving;speed=0;pitch=0;
     sound.mount();
   }
   function chase(dt){
     const city=world.city;
-    if(!city.heat){
+    const peaceful=!interior&&sanctuary(position);
+    if(peaceful&&city.heat&&Math.abs(speed)<.25){
+      city.heat=0;world.saveCity();sound.lift();
+    }
+    if(!city.heat||peaceful){
       if(pursuit) street.remove(pursuit);
       pursuit=null;cooling=0;sound.patrol(Infinity);return;
     }
@@ -206,7 +225,8 @@ function startGame() {
       pursuit.userData.kind=4;
       box(pursuit,material("#87dbff",.9),0,1.32,.1,1,.13,.2);
       const origin=interiorFor??position;
-      pursuit.position.set(Math.round(origin.x/grid)*grid,.06,origin.z+13);
+      const z=origin.z+13;
+      pursuit.position.set(z<-120?routeX(z):Math.round(origin.x/grid)*grid,.06,z);
       street.add(pursuit);
     }
     const dx=position.x-pursuit.position.x,dz=position.z-pursuit.position.z;
@@ -218,6 +238,7 @@ function startGame() {
     pursuit.rotation.y=Math.atan2(-dx,-dz);
     const step=dt*(4+city.heat*1.2)/gap;
     const x=pursuit.position.x+dx*step,z=pursuit.position.z+dz*step;
+    if(sanctuary({x,z})) return;
     if(passable(x,pursuit.position.z,.73)) pursuit.position.x=x;
     if(passable(pursuit.position.x,z,.73)) pursuit.position.z=z;
   }
@@ -246,6 +267,12 @@ function startGame() {
   }
   const obstacle = (x,z,r,b) => Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
   function isOnLand(x,z){
+    if(z<=-119){
+      const slope=(routeX(z+.5)-routeX(z-.5));
+      const gap=Math.abs(x-routeX(z))/Math.hypot(1,slope);
+      return (z>=-560&&gap<5.35)||sanctuary({x,z})||
+        (Math.abs(z+475)<12&&Math.abs(x-routeX(z))<14);
+    }
     x/=grid;
     z/=grid;
     const bridge = x>5.86 && x<6.14 && z>=-2.7 && z<=.07;
@@ -286,6 +313,13 @@ function startGame() {
     const stats=fleet[kind];
     const riding=driving||mounted;
     position.yaw-=dt*input.moveX*(riding?stats.turnRate*.48:2.15);
+    // A selected alpine route assists steering on the ribbon. Manual turns always win.
+    const north=routeTarget?.id==="hillStation"||routeTarget?.id==="kailashOverlook";
+    if(!interior&&north&&position.z<-105&&position.z>routeTarget.z&&!input.moveX&&input.moveY>0){
+      const z=Math.max(routeTarget.z,position.z-4);
+      const yaw=Math.atan2(position.x-routeX(z),position.z-z);
+      position.yaw+=Math.atan2(Math.sin(yaw-position.yaw),Math.cos(yaw-position.yaw))*Math.min(1,dt*10);
+    }
     const target=input.brake?0:input.moveY*(input.moveY<0?(driving?4.35:2.1):riding?stats.maxSpeed*4.15:3.05);
     const easing=input.brake?12:riding?stats.acceleration:9;
     speed=THREE.MathUtils.lerp(speed,target,1-Math.exp(-easing*dt));
@@ -312,6 +346,7 @@ function startGame() {
     if(interior){
       return interior.terminals.find(terminal=>Math.hypot(terminal.x-position.x,terminal.z-position.z)<1.78)??null;
     }
+    if(convoy.near()) return {label:"Rival convoy · +$60",action:"intercept"};
     if(Math.abs(speed)>3.8) return null;
     if(job){
       const stop=job.stops[job.index];
@@ -342,7 +377,7 @@ function startGame() {
     for(const car of pursuit?[pursuit,...cars]:cars){
       if(car===selectedRide) continue;
       if(Math.hypot(car.position.x-position.x,car.position.z-position.z)<2.62){
-        return {label:fleet[car.userData.kind].name,action:"take",car};
+        return {label:car.userData.executive?"Executive sedan":fleet[car.userData.kind].name,action:"take",car};
       }
     }
     return null;
@@ -367,6 +402,7 @@ function startGame() {
       if(!interior&&(driving||mounted)){speed=0;toggleBike();}
       return;
     }
+    if(target.action==="intercept"){convoy.intercept();return;}
     if(target.action==="desk"){keys.clear();openOffice();return;}
     if(target.action==="greet"){keys.clear();crowd.greet(target.person);return;}
     if(target.action==="take"){takeRide(target.car);return;}
@@ -503,7 +539,7 @@ function startGame() {
   function setDestination(destination){
     routeTarget=destination;
     waypoint.visible=!!destination;
-    if(destination) waypoint.position.set(destination.x,0,destination.z);
+    if(destination) waypoint.position.set(destination.x,getTerrainHeight(destination.x,destination.z),destination.z);
     announce(destination?"Destination: "+destination.name:"Destination cleared");
     updateHud();
   }
@@ -515,16 +551,26 @@ function startGame() {
   function updateHud(){
     const ticket=interiorFor?districtById.get(interiorFor.district):districtAt(position.x,position.z);
     const city=world.city;
-    if(started&&!city.visits.includes(ticket.id)){city.visits.push(ticket.id);world.saveCity();}
+    const north=!interior&&position.z<0;
+    const peaceful=north&&sanctuary(position);
+    const station=north&&Math.hypot(position.x-hillStation.x,position.z-hillStation.z)<16;
+    const discovery=peaceful?"kailashOverlook":station?"hillStation":null;
+    if(discovery&&routeTarget?.id===discovery) waypoint.visible=false;
+    else if(routeTarget) waypoint.visible=true;
+    if(discovery&&!city.discoveries[discovery]){
+      city.discoveries[discovery]=true;world.saveCity();sound.pickup();
+    }
+    if(started&&!north&&!city.visits.includes(ticket.id)){city.visits.push(ticket.id);world.saveCity();}
     const locals=city.citizens.filter(c=>!c.trip&&c.district===ticket.id).map(c=>world.peopleById[c.id].name);
     interior?.update(city.syndicate);
     const clock=world.timeAt(city.elapsed);
     textAt("city-time",clock.clock+" · Day "+clock.day);
     const ride=selectedRide?fleet[selectedRide.userData.kind].name:mounted?"Metro Bike":driving?"Harbour Roadster":"";
-    textAt("world-info",["$"+city.credits,city.syndicate.rank,ride,city.heat?"★".repeat(city.heat):"",locals.join(", "),world.contractText()].filter(Boolean).join(" · "));
+    textAt("world-info",["$"+city.credits,city.syndicate.rank,ride,city.heat?"★".repeat(city.heat):"",north?"":locals.join(", "),world.contractText()].filter(Boolean).join(" · "));
     $("terminal").hidden=indoorLevel!=="office";
-    textAt("location",interior?.roomName??ticket.name);
-    textAt("location-detail",interiorFor?
+    textAt("location",peaceful?"Kailash Parwat":station?"Hill Station":north?"North road":interior?.roomName??ticket.name);
+    textAt("location-detail",peaceful?"Sanctuary · "+(city.heat?"Stop to clear heat":"48 m · peaceful"):north?
+      Math.round(getTerrainHeight(position.x,position.z))+" m · "+(station?"Tea stalls":position.z<-260?"Mountain pass":"Harbour bridge"):interiorFor?
       interiorFor.name+" · "+(indoorLevel==="office"?"Level 32":"Ground floor"):
       (position.z>8.58*grid?"Harbour waterfront":"Street level"));
     textAt("mode",interior?"INDOORS":driving?"DRIVING":mounted?"CYCLING":"ON FOOT");
@@ -547,7 +593,7 @@ function startGame() {
     actionPanel.hidden=!started || !nearby;
     if(nearby){
       textAt("action-name",nearby.label);
-      interactionLabel.textContent={desk:"Open dispatch",greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
+      interactionLabel.textContent={intercept:"Intercept",desk:"Open dispatch",greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
         lobby:"Take lift", exit:"Exit"}[nearby.action];
     }
     const from=interiorFor??position;
@@ -557,7 +603,8 @@ function startGame() {
 
   function drawMap(){
     const cw=map.width,ch=map.height;
-    const scale=14.8, ox=30, oy=19;
+    const mountain=!interior&&position.z<0;
+    const scale=mountain?6.4:14.8, ox=mountain?99:30, oy=mountain?158:19;
     const x=val=>ox+val*scale, z=val=>oy+val*scale;
     mapCtx.fillStyle="#173446";mapCtx.fillRect(0,0,cw,ch);
     mapCtx.beginPath();
@@ -567,12 +614,28 @@ function startGame() {
     }
     mapCtx.fillStyle="#45675f";mapCtx.fill();
     mapCtx.strokeStyle="#6a8584";mapCtx.lineWidth=1;mapCtx.stroke();
-    for(const b of rawBuildings){
+    if(mountain){
+      mapCtx.fillStyle="#28463f";mapCtx.fillRect(0,0,cw,ch);
+      mapCtx.strokeStyle="#efcd8c";mapCtx.lineWidth=3;mapCtx.beginPath();
+      for(let i=0;i>=-560;i-=2) mapCtx.lineTo(x(routeX(i)/grid),z(i/grid));
+      mapCtx.stroke();mapCtx.lineWidth=1;
+      for(const point of landmarks.slice(0,2)){
+        const u=x(point.x/grid),v=z(point.z/grid);
+        mapCtx.fillStyle="#b5ffeb";mapCtx.fillRect(u-3,v-3,6,6);mapCtx.fillText(point.name,u+6,v+3);
+      }
+    }
+    for(const b of mountain?[]:rawBuildings){
       mapCtx.fillStyle=b.landmark?"#b4c6bb":"#76918c";
       mapCtx.fillRect(x(b.x-b.w/2),z(b.y-b.d/2),b.w*scale,b.d*scale);
     }
     const origin=interiorFor??position;
-    if(routeTarget){
+    if(!mountain) for(const car of convoy.cars) if(car.visible){
+      mapCtx.fillStyle="#ff53ab";mapCtx.fillRect(x(car.position.x/grid)-3,z(car.position.z/grid)-3,6,6);
+    }
+    if(mountain){
+      mapCtx.fillStyle="#6bbbc9";mapCtx.beginPath();mapCtx.ellipse(66,5,12,5,0,0,Math.PI*2);mapCtx.fill();
+    }
+    if(routeTarget&&!mountain){
       mapCtx.beginPath();mapCtx.setLineDash([3,3]);mapCtx.strokeStyle="#73efd5";
       mapCtx.moveTo(x(origin.x/grid),z(origin.z/grid));
       mapCtx.lineTo(x(routeTarget.x/grid),z(routeTarget.z/grid));mapCtx.stroke();mapCtx.setLineDash([]);
@@ -613,6 +676,21 @@ function startGame() {
     rail.position.set(railX,.1,(progress<=1?progress:2-progress)*197+9);
     rail.rotation.y=progress<=1?Math.PI:0;
   }
+  const tailLight=material("#ff244a",.72),brakeLight=material("#ff3723",3.8);
+  const up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
+  function align(vehicle,yaw){
+    const {x,z}=vehicle.position;
+    const heading=vehicle===pursuit?vehicle.rotation.y:yaw??vehicle.rotation.y;
+    vehicle.userData.roadYaw=heading;
+    vehicle.userData.onSlope=z<-119;
+    vehicle.position.y=getTerrainHeight(x,z)+(z<-125?.1:.06);
+    vehicle.quaternion.setFromUnitVectors(up,getTerrainNormal(x,z,.75,normal));
+    vehicle.rotateY(heading);
+    if(vehicle===playerBike&&!reducedMotion){
+      const turn=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
+      vehicle.rotateZ(turn*Math.min(.19,Math.abs(speed)*.022));
+    }
+  }
   let stride=0;
   function render(now) {
     const dt=lastFrame===undefined?0:Math.min(.18,(now-lastFrame)/1000);
@@ -621,10 +699,12 @@ function startGame() {
       sampleInput();
       world.peopleStep(dt*world.city.rate,true);
       if(now-lastSave>1200){world.saveCity();lastSave=now;}
+      convoy.tick(dt,position,!interior&&!sanctuary(position));
       chase(dt);
       const substeps=Math.max(1,Math.ceil(dt/.04));
       for(let substep=0;substep<substeps;substep++) move(dt/substeps);
       if(!interior){
+        if(sanctuary(position)&&pursuit) chase(0);
         updateVehicles(dt);
         const driver=mounted||driving?{position,rotation:{y:position.yaw},userData:{speed}}:null;
         crowd.tick(dt,position,!driver||Math.abs(speed)<.3,[...cars,pursuit,driver]);
@@ -637,12 +717,14 @@ function startGame() {
     }
     if(inMenu()) sound.patrol(Infinity);
     const xr=renderer.xr.isPresenting;
+    const ground=interior?0:getTerrainHeight(position.x,position.z);
+    const lift=position.z<-125?.1:0;
     const thirdPerson=!xr&&!interior && chaseCamera && (mounted||driving);
     if(!inMenu()) stride+=dt*Math.abs(speed)*3.6;
     const motion=reducedMotion||xr?0:mounted||driving?Math.sin(tripTime*5.4)*Math.min(.017,Math.abs(speed)*.002):
       Math.sin(stride)*Math.min(.042,Math.abs(speed)*.018);
     if(!xr){
-      const fov=65+(!reducedMotion&&(mounted||driving)?Math.min(10,Math.abs(speed)*.55):0);
+      const fov=(sanctuary(position)?81:65)+(!reducedMotion&&(mounted||driving)?Math.min(10,Math.abs(speed)*.55):0);
       camera.fov=THREE.MathUtils.damp(camera.fov,fov,6,dt);
       camera.updateProjectionMatrix();
     }
@@ -651,7 +733,7 @@ function startGame() {
       cameraRig.lookAt(148,11.5,112);
     } else if(thirdPerson){
       const forwardX=-Math.sin(position.yaw), forwardZ=-Math.cos(position.yaw);
-      const followDistance=driving?6.75:5.3;
+      const followDistance=(driving?6.75:5.3)+(sanctuary(position)?2.3:0);
       let distance=followDistance;
       for(let step=.65;step<=followDistance;step+=.42){
         const x=position.x-forwardX*step,z=position.z-forwardZ*step;
@@ -660,19 +742,22 @@ function startGame() {
           break;
         }
       }
-      cameraRig.position.set(position.x-forwardX*distance,(driving?2.8:2.47)+motion,position.z-forwardZ*distance);
+      const behindX=position.x-forwardX*distance,behindZ=position.z-forwardZ*distance;
+      cameraRig.position.set(behindX,getTerrainHeight(behindX,behindZ)+(driving?2.8:2.47)+motion,behindZ);
       // Cameras face local -Z, whereas Group.lookAt aims +Z.
-      const tilt=Math.atan2(1.52+pitch*6-cameraRig.position.y,distance+5);
+      const ahead=getTerrainHeight(position.x+forwardX*5,position.z+forwardZ*5);
+      const tilt=Math.atan2(ahead+1.52+pitch*6-cameraRig.position.y,distance+5)+(sanctuary(position)?.32:0);
       cameraRig.rotation.set(tilt,position.yaw,0,"YXZ");
     } else {
-      cameraRig.rotation.set(xr?0:pitch,position.yaw,0,"YXZ");
-      cameraRig.position.set(position.x,xr?0:(driving?1.34:mounted?1.83:1.66)+motion,position.z);
+      const slope=Math.atan2(getTerrainHeight(position.x-Math.sin(position.yaw),position.z-Math.cos(position.yaw))-ground,1);
+      cameraRig.rotation.set(xr?0:pitch+slope,position.yaw,0,"YXZ");
+      cameraRig.position.set(position.x,ground+lift+(xr?0:(driving?1.34:mounted?1.83:1.66)+motion),position.z);
     }
     handlebars.visible=!xr&&mounted && !interior && !thirdPerson;
     dashCam.visible=!xr&&driving && !interior && !thirdPerson;
     playerBike.visible=!selectedRide&&started && mounted && !interior && thirdPerson;
     playerBike.position.set(position.x,.065,position.z);
-    playerBike.rotation.y=position.yaw;
+    playerBike.rotation.set(0,position.yaw,0);
     const steer=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
     playerBike.rotation.z=reducedMotion?0:steer*Math.min(.19,Math.abs(speed)*.022);
     for(const wheel of playerWheels) wheel.rotation.x-=speed*dt*2.7;
@@ -694,7 +779,21 @@ function startGame() {
       drawMap();
       lastHud=now;
     }
-    if(!interior) updateLighting(world.city.clockMinutes,[...cars,playerCar,playerBike,parkedBike,pursuit],cameraRig.position);
+    if(!interior){
+      const vehicles=[...cars,playerCar,playerBike,parkedBike,pursuit,...convoy.cars];
+      for(const vehicle of vehicles){
+        if(!vehicle) continue;
+        const active=selectedRide?vehicle===selectedRide:vehicle===(mounted?playerBike:playerCar)&&(mounted||driving);
+        const yaw=active?position.yaw:vehicle===parkedBike?parked?.yaw:vehicle===playerCar?carPose?.yaw:vehicle.userData.roadYaw;
+        if(vehicle.position.z<-119||vehicle.userData.onSlope) align(vehicle,yaw);
+        if(!vehicle.userData.tails) vehicle.userData.tails=vehicle.children.filter(c=>c.name==="tail");
+        for(const tail of vehicle.userData.tails) tail.material=active&&input.brake?brakeLight:tailLight;
+      }
+      landscape(now*.001,position.z);coast(now*.001);
+      updateLighting(world.city.clockMinutes,vehicles,cameraRig.position);
+      street.fog.density=THREE.MathUtils.lerp(.0045+.00048*Math.sin(now*.00032),.00124,
+        THREE.MathUtils.smoothstep(-position.z,100,480));
+    }
     renderer.render(interior?.scene??street,camera);
     crowd.bubbles(camera,!!interior||xr||!started);
 
@@ -844,7 +943,7 @@ function startGame() {
     position=outsideDoor(place.building);
     position.yaw+=Math.PI;
   } else if(place) position={x:place.x,z:place.z,yaw:0};
-  if(place) setDestination(place);
+  if(place) setDestination(place.id==="harbour"?landmarks[1]:place);
   updateVehicles(0);
   syncDispatch();
   $("start").click();

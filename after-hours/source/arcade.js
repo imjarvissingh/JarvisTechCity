@@ -40,6 +40,8 @@ export function makeArcadeBike(){
   box(bike,"#26363f",0,.97,-.38,.62,.06,.07);
   box(bike,material("#a0ffee",.8),0,.91,-.464,.14,.07,.048);
   box(bike,material("#ff6d7d",.88),0,.73,.71,.15,.07,.035);
+  const rear=box(bike,material("#fa2140",.8),0,.77,.85,.19,.09,.08);
+  rear.name="tail";
   return {bike,wheels};
 }
 
@@ -86,7 +88,7 @@ export function makeSportsCar(color="#f07c65"){
       box(car,"#95a5ae",side*1.012,.33,z,.024,.195,.195);
     }
     box(car,material("#ffe5b4",.85),side*.57,.685,-1.935,.395,.125,.04);
-    box(car,material("#fa5779",.82),side*.58,.652,1.938,.425,.13,.04);
+    box(car,material("#fa5779",.82),side*.58,.652,1.938,.425,.13,.04).name="tail";
   }
   return car;
 }

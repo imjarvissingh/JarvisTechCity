@@ -1,3 +1,4 @@
+import {asphalt} from "./terrain-and-road.js";
 import * as THREE from "three";
 
 export const grid = 25;
@@ -111,7 +112,7 @@ export function batch(parent, geometry, mat, entries) {
 export const mainland = [[3.4,-3.15],[5.7,-2.57],[7.3,-2.58],[9.7,-3.05],[14,-4.75],[25,-13],[4,-17]];
 
 function streets(scene) {
-  const dash=[], edges=[];
+  const dash=[], edges=[],wet=asphalt();
   function road(vertical,start,end,axis,major){
     const mid=(start+end)*grid/2;
     const length=(end-start)*grid;
@@ -119,7 +120,7 @@ function streets(scene) {
     const width=major?5.6:4.45;
     const x=vertical?fixed:mid, z=vertical?mid:fixed;
     box(scene,"#adada0",x,.018,z,vertical?width+1.0:length,.043,vertical?length:width+1);
-    box(scene,"#4b5557",x,.046,z,vertical?width:length,.024,vertical?length:width);
+    box(scene,wet,x,.046,z,vertical?width:length,.024,vertical?length:width);
     for(let pos=start+.13;pos<end-.08;pos+=.22){
       const at=pos*grid;
       dash.push([vertical?fixed:at,.067,vertical?at:fixed,vertical?.075:2.1,.008,vertical?2.1:.075]);
@@ -145,7 +146,7 @@ function addSky(scene,hour) {
   const daylight=hour>=7 && hour<17;
   const dark=hour>=20.2 || hour<5.6;
   const color=value=>new THREE.Color(value);
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(355,24,14),new THREE.ShaderMaterial({
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(1120,24,14),new THREE.ShaderMaterial({
     side:THREE.BackSide, depthWrite:false,
     uniforms:{
       sunDirection:{value:new THREE.Vector3()},
@@ -335,7 +336,7 @@ export function makeStreetScene(outline, rawBuildings, hour) {
       const r=beam?48-.42*y:48;
       const gradient=ctx.createLinearGradient(48-r,0,48+r,0);
       gradient.addColorStop(0,"#ffda8400");
-      gradient.addColorStop(.5,"#ffe5b2");
+      gradient.addColorStop(.5,"#ffc572");
       gradient.addColorStop(1,"#ffda8400");
       ctx.fillStyle=gradient;
       ctx.globalAlpha=beam?y/160:.55*Math.sin(Math.PI*y/96)**2;

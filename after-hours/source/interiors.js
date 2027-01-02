@@ -108,6 +108,18 @@ export function makeInterior(building, ownerOffice, night) {
 
   if(ownerOffice){
     windows(true);
+    for(const side of [-1,1]){
+      for(let i=0;i<18;i++){
+        prop(i%2?"#45261e":"#522e24",side*7.34,2.15,-7+i*.83,.15,4.3,.81);
+      }
+      prop("#c28a55",side*7.23,1.13,0,.08,.045,14.9);
+      const x=side*1.55;
+      prop("#af7e39",x,1.05,-3.36,.31,.07,.29);
+      prop("#b88a52",x,1.29,-3.36,.046,.51,.046);
+      prop(material("#ffbb54",.85),x,1.57,-3.36,.43,.19,.29);
+      const lamp=new THREE.PointLight("#ffad55",2.8,3.1);
+      lamp.position.set(x,1.45,-3.28);scene.add(lamp);
+    }
     prop("#687f78",0,.016,-1.3,6.1,.016,6.4);
     // Glass dispatch console beneath the skyline.
     const glass=new THREE.MeshPhongMaterial({color:"#61e8ed",transparent:true,opacity:.39,depthWrite:false});
@@ -139,8 +151,10 @@ export function makeInterior(building, ownerOffice, night) {
     // Private seating, brass trophy and rank panel.
     prop("#526474",4.8,.021,1.35,4,.021,4);
     for(const x of [4.15,5.6]){
-      bench(x,.25);
-      prop("#315262",x,.91,-.06,1.45,.78,.19);
+      prop("#381f1d",x,.31,.25,1.45,.62,.96,true);
+      prop("#784333",x,.63,.37,1.4,.25,.81);
+      prop("#59332d",x,.91,-.06,1.45,.86,.24);
+      for(const side of [-1,1]) prop("#4c2c24",x+side*.64,.84,.32,.17,.35,.86);
     }
     prop("#8f684f",4.8,.28,1.72,1.9,.52,.86,true);
     prop("#edd6ab",4.8,.56,1.72,2,.07,.92);
@@ -149,7 +163,8 @@ export function makeInterior(building, ownerOffice, night) {
       prop(material("#ffc969",.48),4.7,y,-4.2,w,h,w);
     }
     const rank=plaque(scene,"Runner",4.7,2.57,-4.18,2.98,"#ffde8a");
-    let previous="";
+    const ledger=plaque(scene,"Daily tribute",-3.6,.55,1.17,2.66,"#fed48c");
+    let lastPayment="",previous="";
     update=group=>{
       for(const {id,tower} of skyline){
         const t=group.turfControlByDistrict[id]/100;
@@ -157,6 +172,16 @@ export function makeInterior(building, ownerOffice, night) {
         tower.position.y=.93+tower.scale.y/2;
         tower.material.color.setHSL(.04+t*.43,.83,.59);
         tower.material.emissive.copy(tower.material.color);
+      }
+      const total=Object.values(group.tributeByDistrict??{}).reduce((sum,n)=>sum+n,0);
+      const amount=Object.values(group.turfControlByDistrict).filter(n=>n>=100).length*25;
+      const payment="$"+amount+" / day   ·   $"+total+" paid";
+      if(payment!==lastPayment){
+        lastPayment=payment;
+        const ctx=ledger.material.map.image.getContext("2d");
+        ctx.fillStyle="#21191b";ctx.fillRect(0,0,512,144);
+        ctx.fillStyle="#ffc977";ctx.fillText(payment,256,89,485);
+        ledger.material.map.needsUpdate=true;
       }
       const label=group.rank+(group.penthouseBadge?"  ◆":"");
       if(previous===label) return;
