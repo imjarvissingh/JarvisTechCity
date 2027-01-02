@@ -54,9 +54,11 @@ export function waterfront(scene,buildings){
   });
   for(const [entries,color] of [[curbs,"#b5afa3"],[crossings,"#d5d9ce"],[steel,"#323945"],[vents,"#151d26"]])
     batch(scene,new THREE.BoxGeometry(),material(color),entries);
-  return t=>{
+  let skipMist=false;
+  return (t,coarse=false)=>{
     const phase=t%13;
     signals.forEach((m,i)=>m.emissiveIntensity=i===(phase<6?0:phase<12?2:1)?1.55:.05);
+    if(coarse){skipMist=!skipMist;if(!skipMist) return;}
     for(const {sprite,x,z,j} of mist){
       const f=(t*.41+j/3)%1;
       sprite.position.set(x+f*.55,f*2.2,z+f*.3);

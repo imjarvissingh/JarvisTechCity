@@ -94,3 +94,57 @@
 #slots button:disabled,#garage button:disabled{opacity:.48}
 #garage button{display:block;width:100%;padding:12px;margin-top:9px}
 #garage p{color:#ffde9a;line-height:1.55}
+
+/* Keep controls inside the display cutout and above the home indicator. */
+:root{
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --safe-r:env(safe-area-inset-right,0px);--safe-l:env(safe-area-inset-left,0px);
+}
+body{overscroll-behavior:none}
+.game{min-height:0}
+.game canvas,.game button,.touch,.game .back{
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#perf{
+  position:absolute;z-index:2;pointer-events:none;right:calc(var(--safe-r) + 9px);
+  top:calc(var(--safe-t) + 56px);background:#10151eeb;color:#ffdfa1;
+  font:11px/18px monospace;padding:0 6px;border-radius:4px
+}
+.touch{align-items:end;bottom:calc(var(--safe-b) + 12px);left:calc(var(--safe-l) + 12px);right:calc(var(--safe-r) + 12px)}
+.touch .touch-steer{display:grid;grid-template-columns:repeat(3,50px);gap:5px}
+.touch button{height:50px;width:50px;border-radius:15px;background:#131c2bcf;border-color:#fff1ce77}
+.touch [data-move="KeyW"]{grid-area:1/2;color:#ffda8a;border-color:#ffc760}
+.touch [data-move="KeyA"]{grid-area:2/1}
+.touch [data-move="KeyD"]{grid-area:2/3}
+.touch [data-move="KeyS"]{grid-area:2/2}
+.touch [data-move="Space"]{font-size:14px;font-weight:800;width:94px;color:#ffd69d;border-color:#fb976c}
+.touch button.held{background:#ffcd7b;color:#221a19}
+.coarse .touch{display:flex}
+.coarse .guide,.coarse kbd,.coarse #ride-prompt::after{display:none}
+.coarse button,.coarse .back,body:has(.coarse) dialog button{min-width:48px;min-height:48px}
+.coarse .bar{padding:var(--safe-t) calc(var(--safe-r) + 9px) 0 calc(var(--safe-l) + 9px);gap:4px}
+.coarse .bar-actions{gap:3px;flex-wrap:nowrap}
+.coarse .back{display:flex;align-items:center}
+.coarse .zone,.coarse .map-panel{top:calc(var(--safe-t) + 64px)}
+.coarse:has(#perf:not([hidden])) :is(.zone,.map-panel){top:calc(var(--safe-t) + 78px)}
+.coarse .zone,.coarse .job-panel{left:calc(var(--safe-l) + 9px)}
+.coarse .map-panel{right:calc(var(--safe-r) + 9px)}
+.coarse .job-panel{top:calc(var(--safe-t) + 246px)}
+.coarse .ride-panel{left:auto;right:calc(var(--safe-r) + 12px);bottom:calc(var(--safe-b) + 70px);padding:0;border:none;background:none}
+.coarse #bike-toggle{min-width:94px;border-radius:15px}
+.coarse .ride-panel:has(button:disabled){display:none}
+.coarse #ride-prompt{
+  bottom:calc(var(--safe-b) + 130px);right:calc(var(--safe-r) + 12px);
+  max-width:min(66vw,260px);transform:none;background:#ffce7b;color:#271e1d;
+  border-radius:26px;font-size:13px;padding:8px 16px;white-space:normal
+}
+@media(max-width:370px){
+  .coarse .back span:last-child{display:none}
+  .coarse .back{justify-content:center;font-size:18px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .coarse .job-panel{top:calc(var(--safe-t) + 78px);left:50%;transform:translateX(-50%);max-height:40dvh;overflow:auto}
+  .coarse .zone #world-info,.coarse .zone #location-detail,.coarse .map-header,.coarse .destination{display:none}
+  .coarse .map-panel{width:108px}
+  .coarse #ride-prompt{bottom:calc(var(--safe-b) + 14px);right:calc(var(--safe-r) + 118px);max-width:32vw}
+}

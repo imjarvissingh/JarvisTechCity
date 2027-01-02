@@ -44,6 +44,7 @@ if(location.protocol!=="file:" && "serviceWorker" in navigator)
       <canvas id="mini" width="228" height="167" aria-label="Player and destination positions"></canvas>
       <div class="destination" id="destination"></div>
     </aside>
+    <span id="perf" hidden></span>
     <button id="ride-prompt" hidden type="button"></button>
     <div class="action-panel panel" id="action-panel" hidden>
       <span class="action-name" id="action-name"></span>
@@ -56,13 +57,13 @@ if(location.protocol!=="file:" && "serviceWorker" in navigator)
     <div class="guide panel" id="guide"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>Drag to look</span> <kbd>E</kbd> Interact <kbd>V</kbd> Camera <kbd>Space</kbd> Horn + brake</div>
     <div class="touch" aria-label="Touch movement">
       <div class="touch-steer">
+        <button type="button" data-move="KeyW" aria-label="Move forward, slide sideways to steer">↑</button>
         <button type="button" data-move="KeyA" aria-label="Turn left">←</button>
         <button type="button" data-move="KeyD" aria-label="Turn right">→</button>
-      </div>
-      <div class="touch-pedals">
-        <button type="button" data-move="KeyW" aria-label="Move forward">↑</button>
+
         <button type="button" data-move="KeyS" aria-label="Move backward">↓</button>
       </div>
+      <button type="button" data-move="Space" aria-label="Brake, drift and honk">Brake</button>
     </div>
     <div class="splash" id="splash" hidden>
       <section class="welcome panel" id="welcome">

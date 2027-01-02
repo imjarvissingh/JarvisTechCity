@@ -90,9 +90,13 @@ export function highlands(scene){
     part.position.set(0,166+65*(i%2)+hash2(i,7)*26,-766+hash2(i,5)*45);
     part.scale.set(134,35,1);horizonGroup.add(part);clouds.push(part);
   }
-  return (t,z)=>{
+  let cloudFrame=-1;
+  return (t,z,coarse=false)=>{
     land.visible=z<40;
     if(land.visible) flags.forEach((f,i)=>f.rotation.x=.3+.35*Math.sin(t*3+i*.55));
+    const frame=Math.floor(t*20);
+    if(coarse&&!land.visible&&frame===cloudFrame) return;
+    cloudFrame=frame;
     clouds.forEach((c,i)=>c.position.x=(i*81+t*1.9)%440-220);
   };
 }

@@ -1,5 +1,5 @@
 // Keep the last complete game available after the first hosted visit.
-const version="jtc-offline-1";
+const version="jtc-offline-2";
 const files=["/index.html","/after-hours/ride.html","/after-hours/ride.css",
   "/after-hours/after-hours.css","/after-hours/world.js","/after-hours/city-layout.js","/after-hours/ride.js"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{

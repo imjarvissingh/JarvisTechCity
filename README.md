@@ -69,3 +69,9 @@ In 3D, press **E** or **F** within 3.5 m to take a vehicle or step off your curr
 Drive into a bay or press **E** at the door. A $20 repair applies to the individual ride. A $25 respray removes one heat star on exit. Paint, engine tunes ($60 per level, up to three) and drift tires ($45) apply to the vehicle class.
 
 Open **Save / Load** in the atlas header or Level 32 dispatch to manage eight snapshots. Loading replaces the live world across tabs on the same origin. Snapshots preserve progression and vehicle condition. Street positions and traffic are regenerated. Browser storage for local files can vary between pages. For shared offline play, visit the hosted game online once and let the cache finish downloading before disconnecting.
+
+## Phone controls and rendering
+
+Hold **↑** with your left thumb and slide sideways to steer. Drag the street view to look around. Hold **Brake** while turning a car to drift. Use the gold action above the right-hand controls to interact. Opening a menu or leaving the tab releases held inputs.
+
+Add [`?perf=1`](https://jarvistechcity.vercel.app/?perf=1) to see frame rate, smoothed frame time, render pixel ratio and draw calls. Touch devices start at up to 1.5 DPR. After two seconds above 22 ms per frame, the game caps rendering at 1 DPR and rush-hour crowds at 16 ambient walkers plus five residents for the rest of that page session. Reload to retry the higher setting.

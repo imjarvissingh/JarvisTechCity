@@ -29,3 +29,25 @@ for(const ids of [[0,5,10],[4,9,14]]){
   for(const p of pos) assert(Math.hypot(p[0]-pos[0][0],p[2]-pos[0][2])<4,JSON.stringify(pos));
 }
 console.log("Crowd schedule, draw counts and both evening meetup groups passed.");
+const {frameBudget}=await import("../after-hours/source/mobile.js");
+const mobile=frameBudget(true,3),desktop=frameBudget(false,3);
+assert.equal(mobile.ratio,1.5);
+for(let i=0;i<79;i++) assert.equal(mobile.sample(25),false);
+assert(mobile.sample(25));
+for(let i=0;i<200;i++){mobile.sample(12);desktop.sample(50);}
+assert.equal(mobile.ratio,1);
+assert(!desktop.limited);
+assert(mobile.ms<13);
+mobile.reset();
+assert(mobile.limited);
+crowd.tick(.05,player,false,[],mobile.limited);
+assert.equal(crowd.walkers().length,21);
+assert.deepEqual(crowd.walkers().slice(0,5).map(p=>p.id),Array.from(citizens,c=>c.id));
+console.log("Mobile frame budget and reduced rush-hour population passed.");
+const startup=frameBudget(true,2);
+assert(!startup.sample(2300));
+for(let i=0;i<180;i++) startup.sample(16);
+assert.equal(startup.ratio,1.5);
+assert(!startup.sample(29000));
+for(let i=0;i<180;i++) startup.sample(16);
+assert.equal(startup.ratio,1.5);

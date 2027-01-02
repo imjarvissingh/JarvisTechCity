@@ -1,3 +1,4 @@
+import {frameBudget,bindPointers} from "./mobile.js";
 import {motorPool} from "./garage.js";
 import {trafficSystem,pursue} from "./traffic.js";
 import {storefronts} from "./storefronts.js";
@@ -21,7 +22,12 @@ const hour=world.city.clockMinutes/60;
 function startGame() {
   const viewport=$("viewport");
   const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.25:1.65));
+  const coarse=matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
+  $("game").classList.toggle("coarse",coarse);
+  const budget=frameBudget(coarse,window.devicePixelRatio);
+  renderer.setPixelRatio(budget.ratio);
+  const perf=args.get("perf")==="1"?$("perf"):null;
+  let lastReport=-Infinity;
   renderer.setClearColor("#91b1c1");
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.08;
@@ -98,7 +104,6 @@ function startGame() {
   let nearby=null;
   let lastFrame;
   let lastHud=0;
-  let drag=null;
   const keys=new Set();
   const dialog=$("places");
   const jobsDialog=$("jobs");
@@ -323,10 +328,10 @@ function startGame() {
   const input={moveX:0,moveY:0,interact:false,brake:false};
   let triggerHeld=false;
   function sampleInput(){
-    const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+    const pressed=(a,b)=>Number(keys.has(a)||keys.has(b)||held.has(a)||held.has(b));
     input.moveX=pressed("KeyD","ArrowRight")-pressed("KeyA","ArrowLeft");
     input.moveY=pressed("KeyW","ArrowUp")-pressed("KeyS","ArrowDown");
-    input.brake=keys.has("Space");
+    input.brake=keys.has("Space")||held.has("Space");
     let trigger=false;
     for(const source of renderer.xr.getSession()?.inputSources??[]){
       const pad=source.gamepad;
@@ -396,9 +401,9 @@ function startGame() {
   }
   function findNearby() {
     if(interior){
-      return interior.terminals.find(terminal=>Math.hypot(terminal.x-position.x,terminal.z-position.z)<1.78)??null;
+      return interior.terminals.find(terminal=>Math.hypot(terminal.x-position.x,terminal.z-position.z)<(coarse&&terminal.action==="desk"?3.5:1.78))??null;
     }
-    const bay=nearbyBay(3.8);
+    const bay=nearbyBay(3.5);
     if(bay&&!activeRide()) return {label:bay.name,action:"garage"};
     if(convoy.near()) return {label:"Rival convoy · +$60",action:"intercept"};
     if(Math.abs(speed)>3.8) return null;
@@ -650,7 +655,7 @@ function startGame() {
       parkedBike.rotation.y=parked.yaw;
     }
     nearby=findNearby();
-    actionPanel.hidden=!started || !nearby || !!nearby.point;
+    actionPanel.hidden=coarse||!started || !nearby || !!nearby.point;
     if(nearby){
       textAt("action-name",nearby.label);
       interactionLabel.textContent={garage:"Open garage",intercept:"Intercept",desk:"Open dispatch",greet:"Say hello",take:"Take ride",bike:"Mount bike",dispatch:"Handle parcel",enter:mounted||driving?"Park and enter":"Enter", drive:"Drive roadster", job:job?.stops[job.index]?.verb, office:"Take lift",
@@ -749,8 +754,18 @@ function startGame() {
     rail.rotation.y=progress<=1?Math.PI:0;
   }
   const prompt=$("ride-prompt"),projected=new THREE.Vector3();
-  prompt.onclick=()=>{input.interact=true;};
+
   function projectRidePrompt(){
+    if(coarse){
+      prompt.hidden=!nearby||inMenu()||renderer.xr.isPresenting;
+      if(!prompt.hidden){
+        const text=nearby.point?(nearby.owned?"Ride ":"Take ")+nearby.label:
+          ({garage:"Enter Garage",desk:"Level 32 Dispatch",enter:"Enter "+nearby.label,
+            greet:"Greet "+nearby.label})[nearby.action]||interactionLabel.textContent;
+        textAt("ride-prompt",text);
+      }
+      return;
+    }
     prompt.hidden=true;
     if(!nearby?.point||interior||inMenu()||renderer.xr.isPresenting) return;
     const {x,z}=nearby.point;
@@ -763,7 +778,10 @@ function startGame() {
   }
   let stride=0;
   function render(now) {
-    const dt=lastFrame===undefined?0:Math.min(.18,(now-lastFrame)/1000);
+    const delta=lastFrame===undefined?0:now-lastFrame;
+    const dt=THREE.MathUtils.clamp(delta/1000,0,.18);
+    if(!document.hidden&&!renderer.xr.isPresenting&&budget.sample(delta))
+      renderer.setPixelRatio(budget.ratio);
     lastFrame=now;
     if(started && !inMenu()){
       sampleInput();
@@ -780,7 +798,7 @@ function startGame() {
         if(sanctuary(position)&&pursuit) chase(0);
         updateVehicles(dt);
         const driver=mounted||driving?{position,rotation:{y:position.yaw},userData:{speed}}:null;
-        crowd.tick(dt,position,!driver||Math.abs(speed)<.3,[...cars,pursuit,driver]);
+        crowd.tick(dt,position,!driver||Math.abs(speed)<.3,[...cars,pursuit,driver],budget.limited);
         if(world.city.syndicate.activeContract?.op==="ghost"&&Math.abs(speed)*3.6>33&&
           districts.some(d=>{const gate=buildingById.get(d.id);return Math.hypot(position.x-gate.x,position.z-gate.doorZ)<8;})){
           world.checkOperation(true);world.saveCity();
@@ -825,7 +843,7 @@ function startGame() {
       cameraRig.position.set(behindX,getTerrainHeight(behindX,behindZ)+(driving?2.8:2.47)+motion+vista*29,behindZ);
       // Cameras face local -Z, whereas Group.lookAt aims +Z.
       const ahead=getTerrainHeight(position.x+forwardX*5,position.z+forwardZ*5);
-      const tilt=THREE.MathUtils.lerp(Math.atan2(ahead+1.52+pitch*6-cameraRig.position.y,distance+5)+(sanctuary(position)?.32:0),-.14+pitch*.5,vista);
+      const tilt=THREE.MathUtils.lerp(Math.atan2(ahead+1.52+pitch*6-cameraRig.position.y,distance+5)+(sanctuary(position)?.32:0),(coarse&&camera.aspect<.8?-.035:-.14)+pitch*.5,vista);
       cameraRig.rotation.set(tilt,position.yaw,0,"YXZ");
     } else {
       const slope=Math.atan2(getTerrainHeight(position.x-Math.sin(position.yaw),position.z-Math.cos(position.yaw))-ground,1);
@@ -867,12 +885,18 @@ function startGame() {
           active&&!reducedMotion?rideState:null,active&&input.brake);
       }
       shops(world.city.clockMinutes);
-      landscape(now*.001,position.z);coast(now*.001);
+      landscape(now*.001,position.z,coarse);coast(now*.001,coarse);
       updateLighting(world.city.clockMinutes,vehicles,cameraRig.position);
       street.fog.density=THREE.MathUtils.lerp(.00054+.000045*Math.sin(now*.00032),.00124,
         THREE.MathUtils.smoothstep(-position.z,100,480));
     }
     renderer.render(interior?.scene??street,camera);
+    if(perf&&budget.ms&&now-lastReport>=250){
+      lastReport=now;
+      perf.hidden=false;
+      perf.textContent=(1000/budget.ms).toFixed(budget.ms>100?2:0)+" FPS · "+budget.ms.toFixed(1)+" ms · DPR "+
+        renderer.getPixelRatio().toFixed(2)+" · drawCalls "+renderer.info.render.calls;
+    }
     projectRidePrompt();
     crowd.bubbles(camera,!!interior||xr||!started);
 
@@ -979,8 +1003,7 @@ function startGame() {
   }
   $("camera-toggle").addEventListener("click",toggleCamera);
   $("camera-toggle").setAttribute("aria-pressed","false");
-  controls.addEventListener("click",toggleBike);
-  actionButton.addEventListener("click",()=>{input.interact=true;});
+
   $("start").addEventListener("click",()=>{
     started=true;
     $("splash").hidden=true;
@@ -997,36 +1020,27 @@ function startGame() {
     }
     if(event.repeat) return;
     if(event.code==="KeyE"||event.code==="KeyF") input.interact=true;
-    if(event.code==="Space"&&(mounted||driving)&&tripTime>=nextHorn){
-      sound.horn();crowd.react(position);
-      nextHorn=tripTime+(selectedRide?.userData.kind===3 ? .16 : .7);
-    }
+    if(event.code==="Space"&&!focusedButton) horn();
     if(event.code==="KeyB") toggleBike();
     if(event.code==="KeyV") toggleCamera();
   });
   addEventListener("keyup",event=>keys.delete(event.code));
-  addEventListener("blur",()=>keys.clear());
-  for(const button of document.querySelectorAll("[data-move]")){
-    const code=button.dataset.move;
-    button.addEventListener("pointerdown",event=>{
-      button.setPointerCapture(event.pointerId);
-      keys.add(code);
-    });
-    for(const event of ["pointerup","pointercancel","lostpointercapture"]) button.addEventListener(event,()=>keys.delete(code));
+  function horn(){
+    if((mounted||driving)&&tripTime>=nextHorn){
+      sound.horn();crowd.react(position);
+      nextHorn=tripTime+(selectedRide?.userData.kind===3 ? .16 : .7);
+    }
   }
-  const canvas=renderer.domElement;
-  canvas.addEventListener("pointerdown",event=>{
-    if(!started || !event.isPrimary || event.button!==0) return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY};
-    canvas.setPointerCapture(drag.id);
-  });
-  canvas.addEventListener("pointermove",event=>{
-    if(drag?.id!==event.pointerId) return;
-    position.yaw-=(event.clientX-drag.x)*.006;
-    pitch=THREE.MathUtils.clamp(pitch-(event.clientY-drag.y)*.004,-.65,.65);
-    drag.x=event.clientX;drag.y=event.clientY;
-  });
-  canvas.addEventListener("lostpointercapture",()=>{drag=null;});
+  const requestAction=()=>{input.interact=true;};
+  const held=bindPointers(renderer.domElement,document.querySelectorAll("[data-move]"),
+    [[prompt,requestAction],[actionButton,requestAction],[controls,toggleBike]],
+    ()=>started&&!inMenu(),(dx,dy)=>{
+      position.yaw-=dx*.006;
+      pitch=THREE.MathUtils.clamp(pitch-dy*.004,-.65,.65);
+    },horn,()=>{
+      keys.clear();input.moveX=input.moveY=0;input.brake=input.interact=false;
+      lastFrame=undefined;budget.reset();
+    });
 
   function visit(place){
     keys.clear();inBay=false;

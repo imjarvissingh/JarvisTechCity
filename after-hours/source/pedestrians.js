@@ -255,11 +255,11 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     }
     return witnesses;
   }
-  function tick(dt,player,look,traffic=[]){
+  function tick(dt,player,look,traffic=[],limited=false){
     const minutes=world.city.clockMinutes;
     const evening=minutes>=1110&&minutes<1320;
     const rush=minutes>=450&&minutes<570||minutes>=1020&&minutes<1200;
-    resize(5+(minutes>=1380||minutes<330?8:rush?24:16));
+    resize(5+(minutes>=1380||minutes<330?8:rush&&!limited?24:16));
     now+=dt;
     moveDrivers(dt);
     for(const p of people){
