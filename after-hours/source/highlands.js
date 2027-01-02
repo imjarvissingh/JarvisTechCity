@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {box,batch,material,plaque} from "./street-scene.js";
+import {box,batch,material,plaque,treeShadows} from "./street-scene.js";
 import {getTerrainHeight as height,routeX,hash2,buildHillStationRoad,createMountainTextures,applyElevationVertexColors} from "./terrain-and-road.js";
 
 export function mistTexture(){
@@ -11,7 +11,10 @@ export function mistTexture(){
 }
 
 export function highlands(scene){
-  const land=new THREE.Group();scene.add(land);
+  const horizonGroup=new THREE.Group(),land=new THREE.Group();
+  horizonGroup.name="horizonGroup";
+  land.name="land";
+  scene.add(horizonGroup,land);
   const terrainGeo=new THREE.PlaneGeometry(720,1020,300,425);
   terrainGeo.rotateX(-Math.PI/2);terrainGeo.translate(0,0,-630);
   const p=terrainGeo.attributes.position;
@@ -27,7 +30,8 @@ export function highlands(scene){
   const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({
     ...createMountainTextures(256),vertexColors:true,roughness:.93
   }));
-  land.add(terrain,buildHillStationRoad(),buildHillStationRoad({start:-125,end:-260,segments:80}));
+  horizonGroup.add(terrain);
+  land.add(buildHillStationRoad(),buildHillStationRoad({start:-125,end:-260,segments:80}));
   const water=new THREE.Mesh(new THREE.CircleGeometry(52,80),new THREE.MeshPhongMaterial({color:"#337f92",specular:"#aaddff",shininess:45}));
   water.rotation.x=-Math.PI/2;water.position.set(-115,42,-650);land.add(water);
   const trees=[],trunks=[];
@@ -39,6 +43,7 @@ export function highlands(scene){
     trunks.push([x,y+h*.2-1,z,.38,h*.45+2,.38]);
     for(let j=0;j<3;j++) trees.push([x,y+h*(.4+j*.22),z,h*(.23-j*.047),h*.52,h*(.23-j*.047)]);
   }
+  treeShadows(land,trunks,height);
   batch(land,new THREE.BoxGeometry(),material("#534339"),trunks);
   batch(land,new THREE.ConeGeometry(1,1,7),material("#194d41"),trees);
   for(const z of [-452,-470,-489,-505]) for(const side of [-1,1]){
@@ -81,14 +86,13 @@ export function highlands(scene){
   }
   const clouds=[],mist=mistTexture();
   for(let i=0;i<22;i++){
-    const part=new THREE.Sprite(new THREE.SpriteMaterial({map:mist,opacity:.44,depthWrite:false}));
+    const part=new THREE.Sprite(new THREE.SpriteMaterial({map:mist,opacity:.66,depthWrite:false,fog:false}));
     part.position.set(0,166+65*(i%2)+hash2(i,7)*26,-766+hash2(i,5)*45);
-    part.scale.set(114,26,1);land.add(part);clouds.push(part);
+    part.scale.set(134,35,1);horizonGroup.add(part);clouds.push(part);
   }
   return (t,z)=>{
     land.visible=z<40;
-    if(!land.visible) return;
-    flags.forEach((f,i)=>f.rotation.x=.3+.35*Math.sin(t*3+i*.55));
+    if(land.visible) flags.forEach((f,i)=>f.rotation.x=.3+.35*Math.sin(t*3+i*.55));
     clouds.forEach((c,i)=>c.position.x=(i*81+t*1.9)%440-220);
   };
 }

@@ -11,6 +11,37 @@ const districtById = Object.fromEntries(districts.map(district=>[district.id,dis
 const peopleById = Object.fromEntries(PEOPLE.map(person=>[person.id,person]));
 const districtName = id=>districtById[id].name;
 const NEEDS = ["energy","focus","social"];
+// Public place ids stay independent of the district ids used by courier routes.
+const CITY_PLACES=[
+  {id:"harbour",name:"Jarvis Harbour",note:"Waterfront start · north road to Kailash",x:150,z:213},
+  {id:"tower",name:"Jarvis Tower",note:"District 01 · lobby and lift",district:"tower"},
+  {id:"office32",name:"Level 32 Penthouse",note:"Dispatch desk · territory table and lounge",floor:32},
+  {id:"labs",name:"AI Labs",note:"Research campus · model cluster",district:"chip"},
+  {id:"dev",name:"Dev District",note:"Engineering studios · data exchange",district:"code"},
+  {id:"grid",name:"Green Grid",note:"Solar gardens · battery storage",district:"leaf"},
+  {id:"docks",name:"Innovation Docks",note:"Cargo terminal · convoy route",district:"waves"},
+  {id:"hillStation",name:"Hill Station",note:"Mountain tea · cottages and prayer flags"},
+  {id:"kailashOverlook",name:"Kailash Parwat",note:"48 m sanctuary · stop to clear heat"}
+];
+const placeById=new Map(CITY_PLACES.map(p=>[p.id,p]));
+const placeByDistrict=new Map(CITY_PLACES.filter(p=>p.district).map(p=>[p.district,p]));
+const lobbyIds=new Set(typeof CityLayout==="undefined"?districts.map(d=>d.id):CityLayout.buildings.map(b=>b.id));
+function visitPlace(id,lobbyId){
+  const place=placeById.get(id);
+  let changed=false;
+  if(place&&!city.visitedPlaces[id]){
+    city.visitedPlaces[id]=true;
+    if(place.district&&!city.visits.includes(place.district)) city.visits.push(place.district);
+    if(Object.hasOwn(city.discoveries,id)) city.discoveries[id]=true;
+    changed=true;
+  }
+  if(lobbyIds.has(lobbyId)&&!city.visitedBuildings.includes(lobbyId)){
+    city.visitedBuildings.push(lobbyId);
+    changed=true;
+  }
+  if(changed) saveCity();
+  return changed;
+}
 const SAVE_KEY = "jtc_world_state_v1";
 const FIRST_MINUTE = 8*60+15;
 const MINUTES_PER_SECOND = 4;
@@ -122,6 +153,104 @@ const fleet=[
   {name:"Grid Utility Pod",color:"#a9db75",maxSpeed:2.08,acceleration:3.6,turnRate:4.5},
   {name:"Patrol Interceptor",color:"#94ddff",maxSpeed:3.85,acceleration:4,turnRate:3.6}
 ];
+const SLOT_KEY="jtc_world_slots_v1";
+const GARAGES=[
+  {id:"towerBay",name:"Tower Garage",x:144,z:143,district:"tower"},
+  {id:"devBay",name:"Dev Garage",x:220,z:92,district:"code"}
+];
+const markerColors={garage:"#ffbf54",lift:"#a591ff",pickup:"#74ffa1",drop:"#ff9857",rival:"#ff62a5",citizen:"#69e9fc",hill:"#bce981",peak:"#e8edff"};
+const servicePrices={repair:20,paint:25,engine:60,tires:45};
+function hydrateGarage(raw){
+  const classes=fleet.map((_,i)=>{
+    const spec=raw?.classes?.[i];
+    return {paint:Number.isInteger(spec?.paint)?bounds(spec.paint,0,5):0,
+      engine:Number.isInteger(spec?.engine)?bounds(spec.engine,0,3):0,tires:spec?.tires===true};
+  });
+  const integrity={};
+  for(const [id,hp] of Object.entries(raw?.integrity??{})){
+    if(/^(bike|roadster|patrol|traffic-\d+)$/.test(id)&&Number.isFinite(hp)) integrity[id]=bounds(hp,0,100);
+  }
+  return {classes,integrity};
+}
+function serviceRide(id,kind,action){
+  const g=city.garage,spec=g.classes[kind],cost=servicePrices[action];
+  if(!spec||!Number.isFinite(cost)||city.credits<cost) return false;
+  if(action==="repair"){
+    if((g.integrity[id]??100)>=100) return false;
+    g.integrity[id]=100;
+  }else if(action==="paint") spec.paint=spec.paint%5+1;
+  else if(action==="engine"){
+    if(spec.engine>=3) return false;
+    spec.engine++;
+  }else{
+    if(spec.tires) return false;
+    spec.tires=true;
+  }
+  city.credits-=cost;
+  saveCity();
+  return true;
+}
+function slots(){
+  const saved=readSave(SLOT_KEY);
+  return Array.from({length:8},(_,i)=>saved?.[i]?.state?.version===1?saved[i]:null);
+}
+function slotAction(index,action){
+  if(!Number.isInteger(index)||index<0||index>=8) return false;
+  const list=slots();
+  if(action==="load"){
+    if(!list[index]) return false;
+    const snapshot=list[index].state;
+    const restored=hydrate(snapshot);
+    if(restored.syndicate.activeContract?.op==="supply"){
+      restored.syndicate.activeContract.deadline=Date.now()+Math.max(0,restored.syndicate.activeContract.deadline-list[index].timestamp);
+    }
+    restored.loadId=Date.now()+"-"+index;
+    city=restored;resetPending=false;lastSnapshot=null;
+    saveCity();sound.update();
+    if(typeof dispatchEvent==="function") dispatchEvent(new CustomEvent("worldchange",{detail:{loaded:true}}));
+    return true;
+  }
+  if(action==="save"){
+    saveCity();
+    list[index]={timestamp:Date.now(),district:city.locationName,credits:city.credits,
+      rank:city.syndicate.rank,state:JSON.parse(JSON.stringify(city))};
+  }else if(action==="clear") list[index]=null;
+  else return false;
+  try{localStorage.setItem(SLOT_KEY,JSON.stringify(list));return true;}catch{return false;}
+}
+function openSlots(){
+  const dialog=document.getElementById("slots");
+  function draw(){
+    dialog.replaceChildren();
+    const heading=document.createElement("h2"),close=document.createElement("button");
+    heading.textContent="Manual saves";close.textContent="Close";close.onclick=()=>dialog.close();
+    dialog.append(close,heading);
+    slots().forEach((slot,index)=>{
+      const row=document.createElement("section"),label=document.createElement("strong"),details=document.createElement("small");
+      label.textContent="Slot "+(index+1);
+      details.textContent=slot?[slot.district,"$"+slot.credits,slot.rank,new Date(slot.timestamp).toLocaleString()].join(" · "):"Empty";
+      row.append(label,details);
+      for(const action of ["Save","Load","Clear"]){
+        const button=document.createElement("button");
+        button.textContent=action;button.disabled=!slot&&action!=="Save";
+        button.onclick=()=>{
+          if(slot&&!confirm((action==="Save"?"Overwrite":action)+" slot "+(index+1)+"?"+
+            (action==="Load"?" This replaces the live save in both views.":""))) return;
+          if(!slotAction(index,action.toLowerCase())){alert("Save storage is unavailable or full.");return;}
+          if(action==="Load") dialog.close();
+          else draw();
+        };
+        row.append(button);
+      }
+      dialog.append(row);
+    });
+  }
+  draw();dialog.showModal();
+  const sync=e=>{if(e.key===SLOT_KEY) draw();};
+  addEventListener("storage",sync);
+  dialog.addEventListener("close",()=>removeEventListener("storage",sync),{once:true});
+}
+
 const routes=[
   {name:"Night freight",stops:["waves","code","tower"],pay:150},
   {name:"Quiet circuit",stops:["chip","leaf","waves"],pay:180},
@@ -145,6 +274,10 @@ function readSave(key){
 }
 function hydrate(raw){
   const data=loadCity(raw);
+  data.garage=hydrateGarage(raw?.garage);
+  data.loadId=raw?.loadId??"initial";
+  data.locationName=typeof raw?.locationName==="string"?raw.locationName.slice(0,80):"Jarvis Tower";
+  data.rivals=Array.isArray(raw?.rivals)?raw.rivals.filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)).slice(0,2):[];
   data.streetMemories=Array.isArray(raw?.streetMemories)
     ? raw.streetMemories.filter(item=>typeof item?.text==="string"&&Number.isFinite(item.at)&&typeof item.ids==="string").slice(-60)
     : [];
@@ -158,6 +291,16 @@ function hydrate(raw){
   }
   const saved=raw?.syndicate;
   data.discoveries={hillStation:!!raw?.discoveries?.hillStation,kailashOverlook:!!raw?.discoveries?.kailashOverlook};
+  data.visitedBuildings=[...new Set(Array.isArray(raw?.visitedBuildings)?raw.visitedBuildings.filter(id=>lobbyIds.has(id)):[])];
+  data.visitedBuildingsCount=data.visitedBuildings.length;
+  data.visitedPlaces={};
+  for(const {id,district} of CITY_PLACES){
+    const found=raw?.visitedPlaces?.[id]===true||!!data.discoveries[id]||
+      !!district&&(data.visits.includes(district)||data.visitedBuildings.includes(district));
+    data.visitedPlaces[id]=found;
+    if(district&&found&&!data.visits.includes(district)) data.visits.push(district);
+    if(Object.hasOwn(data.discoveries,id)) data.discoveries[id]=found;
+  }
   group.tributeByDistrict=districtMap(0);
   for(const {id} of districts) group.tributeByDistrict[id]=safe(saved?.tributeByDistrict?.[id]);
   group.tributeDay=safe(saved?.tributeDay)||timeAt(data.elapsed).day;
@@ -209,6 +352,11 @@ function saveCity(){
     if(JSON.stringify(remote)!==lastSnapshot){
       const previous=JSON.parse(lastSnapshot);
       const latest=hydrate(remote);
+      if(latest.loadId!==(previous.loadId??"initial")){
+        city=latest;lastSnapshot=JSON.stringify(remote);updateClock();return;
+      }
+      city.visitedBuildings=[...new Set([...city.visitedBuildings,...latest.visitedBuildings])];
+      for(const {id} of CITY_PLACES) city.visitedPlaces[id] ||= latest.visitedPlaces[id];
       for(const id of Object.keys(city.discoveries)) city.discoveries[id] ||= latest.discoveries[id];
       let duplicate=0;
       for(const {id} of districts){
@@ -217,7 +365,7 @@ function saveCity(){
         duplicate+=Math.max(0,Math.min(local,paid)-(previous.syndicate.tributeByDistrict?.[id]??0));
       }
       city.credits=Math.max(0,latest.credits+city.credits-previous.credits-duplicate);
-      for(const key of ["syndicate","heat","muted","theme","rate","reactions"]){
+      for(const key of ["syndicate","heat","muted","theme","rate","reactions","garage","locationName","rivals"]){
         if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
       }
       const group=city.syndicate;
@@ -250,6 +398,7 @@ function saveCity(){
     }
     group.tributeDay=city.day;
   }
+  city.visitedBuildingsCount=city.visitedBuildings.length;
   city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
   for(const c of city.citizens){
     c.relationships=Object.fromEntries(PEOPLE.filter(p=>p.id!==c.id).map(p=>[p.id,city.pairs[pairKey(p.id,c.id)]?.affinity??0]));
@@ -277,10 +426,11 @@ addEventListener("storage",event=>{
   const raw=readSave(SAVE_KEY);
   resetPending=!raw;
   lastSnapshot=raw?JSON.stringify(raw):null;
+  const oldId=city.loadId;
   city=hydrate(raw);
   updateClock();
   sound.update();
-  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw}}));
+  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw,loaded:oldId!==city.loadId}}));
 });
 addEventListener("pagehide",saveCity);
 document.addEventListener("visibilitychange",()=>{if(document.hidden) saveCity();});
@@ -431,6 +581,7 @@ function installTerminal(dialog,onDispatch){
   const cool=button("Clear heat · $25",()=>{
     if(city.credits>=25&&city.heat){city.credits-=25;city.heat=0;sound.update();}
   });
+  button("Save / Load",openSlots);
   button("Close",()=>dialog.close());
   function refresh(){
     const group=city.syndicate;
@@ -604,5 +755,5 @@ function streetMeeting(a,b,district,incident){
   city.streetMemories=city.streetMemories.slice(-60);
   return line;
 }
-return {checkOperation,streetMeeting,get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
+return {checkOperation,GARAGES,markerColors,serviceRide,servicePrices,slotAction,slots,CITY_PLACES,visitPlace,placeByDistrict,streetMeeting,get city(){return city;},peopleStep,saveCity,sound,installTerminal,contractStop,contractText,deliver,remember,fleet,peopleById,timeAt};
 }

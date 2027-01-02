@@ -215,7 +215,41 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
 #north-route a[data-found=true]::before{content:"✓ ";color:#70efd3}
 #north-route a:hover{color:#70efd3}
 #map[data-mode=play] #north-route{display:none}
+.place-panel{padding:15px 16px;border-top:1px solid var(--line)}
+.place-summary{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.place-summary h2{font-size:14px;margin:0}
+#visit-totals{color:var(--muted);font:11px var(--mono)}
+#city-places,#lobby-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:6px;margin:12px 0}
+.place-panel a{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;color:inherit;padding:9px;font:600 12px system-ui;text-decoration:none}
+.place-panel a::before{content:"○";color:var(--muted)}
+.place-panel a[data-found=true]::before{content:"✓";color:var(--mint)}
+.place-panel a:hover{border-color:var(--mint)}
+#lobbies summary{font-size:12px;color:var(--mint);cursor:pointer}
+#lobby-query{margin-top:10px;background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px;color:inherit;width:100%}
+#lobby-links{max-height:210px;overflow:auto}
+#slots,#garage{width:min(460px,94vw);background:#161e2c;color:#fff2d9;max-height:89dvh;overflow:auto;border:1px solid #826b56;padding:18px;border-radius:12px;margin:auto;font:14px system-ui}
+#slots::backdrop,#garage::backdrop{background:#070e19ab}
+#slots h2,#garage h2{font-size:20px;margin:0 0 12px}
+#slots section{border-top:1px solid #514c50;display:grid;grid-template-columns:1fr auto auto auto;gap:5px;align-items:center;padding:9px 0}
+#slots small{grid-column:1/-1;grid-row:2;color:#c6cddd}
+#slots button,#garage button,#saves{background:#273448;color:#ffd595;border:1px solid #72644f;border-radius:6px;padding:7px 11px;cursor:pointer;font:600 12px system-ui}
+#slots>button{float:right}
+#slots button:disabled,#garage button:disabled{opacity:.48}
+#garage button{display:block;width:100%;padding:12px;margin-top:9px}
+#garage p{color:#ffde9a;line-height:1.55}
+
+#features{pointer-events:none;position:absolute;inset:0}
+#features a{position:absolute;pointer-events:auto;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#142333;border:1px solid currentColor;font:800 12px system-ui;text-decoration:none;box-shadow:0 2px 6px #0006}
+#north-route #hillStation::before{color:#bce981}
+#north-route #kailashOverlook::before{color:#e8edff}
+#north-route #hillStation[data-found=false]::before{content:"◆ "}
+#north-route #kailashOverlook[data-found=false]::before{content:"▲ "}
+#marker-key{font-size:11px;color:var(--muted);margin:5px 0 8px}
 </style>
+<script>
+if(location.protocol!=="file:" && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
 </head>
 <body>
 <header class="top">
@@ -225,7 +259,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
       <a href="#city" aria-current="page">City map</a>
       <a href="#districts">Districts</a>
     </nav>
-    <div class="header-tag"><span class="status-dot"></span>LIVING CITY</div>
+    <button id="saves" style="margin-left:auto">Save / Load</button>
   </div>
 </header>
 <main class="wrap" id="city">
@@ -278,15 +312,21 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
           <div><button data-key="ArrowLeft" type="button" aria-label="Move left">←</button><button data-key="ArrowUp" type="button" aria-label="Move up">↑</button><button data-key="ArrowDown" type="button" aria-label="Move down">↓</button><button data-key="ArrowRight" type="button" aria-label="Move right">→</button></div>
           <div><button data-key="ShiftLeft" type="button">Run</button><button id="touch-honk" type="button">Horn / Dash</button></div>
         </div>
-        <nav id="north-route" aria-label="North road · 3D destinations">
-          <a id="kailashOverlook" href="after-hours/ride.html?place=kailashOverlook">Kailash Parwat ↗</a>
-          <a id="hillStation" href="after-hours/ride.html?place=hillStation">Hill Station ↗</a>
-          <a href="after-hours/ride.html?place=harbour">Ride from harbour ↗</a>
-        </nav>
+        <div id="features" aria-label="Street markers"></div>
+        <nav id="north-route" aria-label="North road · 3D destinations"></nav>
         <div class="compass" aria-hidden="true">N<span data-icon="compass"></span></div>
         <div class="map-caption" aria-hidden="true">JARVIS HARBOUR</div>
       </div>
       <div class="map-foot"><span><span class="status-dot"></span><span id="map-caption">5 CITIZENS</span></span><span id="map-help">DRAG TO PAN · SELECT A CITIZEN OR DISTRICT</span></div>
+      <section class="place-panel" aria-labelledby="places-label">
+        <div class="place-summary"><h2 id="places-label">Places in 3D</h2><span id="visit-totals"></span></div>
+        <nav id="city-places" aria-label="Visit a city destination"></nav>
+        <p id="marker-key">G Garage · L Lift · ↑ Pickup · ↓ Drop · Pink diamonds mark rival cars</p>
+        <details id="lobbies"><summary>Explore building lobbies</summary>
+          <input id="lobby-query" type="search" aria-label="Find a lobby" placeholder="Search by name or district">
+          <div id="lobby-links"></div>
+        </details>
+      </section>
       <div class="play-actions" id="play-actions" hidden><button id="interact" type="button">Enter / Exit</button><span class="game-help">WASD or arrows to move · Shift to sprint · E / F to interact · Space to honk or dash</span></div>
     </section>
     <aside class="side" id="districts" aria-labelledby="district-title">
@@ -331,7 +371,7 @@ html[data-theme=light] .details p{color:var(--panel-copy)}
   </div>
   <footer class="footer"><span>JARVIS TECH CITY ATLAS</span><a href="https://github.com/imjarvissingh/JarvisTechCity">GitHub ↗</a></footer>
 </main>
-<dialog id="office"></dialog>
+<dialog id="office"></dialog><dialog id="slots"></dialog>
 <script>
 if(!document.documentElement.hidden){
 const icons = {
@@ -618,6 +658,62 @@ function updateNav() {
   });
 }
 window.addEventListener("hashchange",updateNav);
+// Embedded for the offline 3D lobby directory.
+const CityLayout = (() => {
+  const districts = [
+    {id:"tower", name:"Jarvis Tower", color:"#63f0d7", use:"City operations", x:6.43, y:4.49, height:4.1, copy:"The city’s tallest landmark houses its operations center and an observation deck overlooking the harbour."},
+    {id:"chip", name:"AI Labs", color:"#bc9aff", use:"Research and robotics", x:2.45, y:4.44, height:2.25, copy:"Researchers and builders share a campus for robotics, computing, and experimental prototypes."},
+    {id:"code", name:"Dev District", color:"#7cb8ff", use:"Studios and workshops", x:8.5, y:2.46, height:2.65, copy:"Independent studios, coworking spaces, and open workshops line the streets where new projects take shape."},
+    {id:"leaf", name:"Green Grid", color:"#9ce684", use:"Energy and urban gardens", x:9.48, y:6.46, height:1.2, copy:"Rooftop farms, public gardens, and a district microgrid share space on the city’s eastern edge."},
+    {id:"waves", name:"Innovation Docks", color:"#ffad9e", use:"Waterfront and events", x:4.43, y:8.48, height:.88, copy:"Converted piers host exhibitions and public demos, with a promenade that follows the harbour."}
+  ];
+  let seed = 8317;
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
+  function onIsland(x,y) {
+    return x>=0 && x<=11 && y>=0 && y<=9 && x+y>=2 && x-y<=9 && y-x<=7 && x+y<=18;
+  }
+  function fitsIsland(x,y,halfWidth,halfDepth) {
+    return [-halfWidth,halfWidth].every(dx=>[-halfDepth,halfDepth].every(dy=>onIsland(x+dx,y+dy)));
+  }
+
+  const buildings = [];
+  for (let row=0;row<9;row++) {
+    for (let col=0;col<11;col++) {
+      if ((row===0 && (col<2 || col>8)) || (row===8 && (col<2 || col>8)) || (col===0 && row>5) || (col===10 && row>6)) continue;
+      for (let lot=0;lot<3;lot++) {
+        const x=col+.28+(lot%2)*.43+random()*.08;
+        const y=row+.27+Math.floor(lot/2)*.44+random()*.08;
+        const closest = districts.reduce((a,b) => distance(b,{x,y})<distance(a,{x,y}) ? b : a);
+        if (distance(closest,{x,y})<.6 || (closest.id==="leaf" && random()<.32)) continue;
+        const center = Math.max(0,1-Math.hypot((x-5.5)*.17,(y-4)*.22));
+        const height = .18+Math.pow(random(),1.55)*(center*2.35+.58);
+        const w = .22+random()*.13;
+        const d = .23+random()*.17;
+        const glint=random();
+        if(fitsIsland(x,y,w/2,d/2)) buildings.push({x,y,w,d,height,color:closest.color,landmark:false,glint,district:closest.id,id:"block-"+row+"-"+col+"-"+lot});
+      }
+    }
+  }
+  for (const district of districts) {
+    buildings.push({...district,w:district.id==="tower"?.65:.62,d:district.id==="tower"?.68:.65,landmark:true,glint:.85,district:district.id});
+  }
+  buildings.sort((a,b) => a.x+a.y-b.x-b.y);
+  for(const building of buildings){
+    if(!building.name){
+      const row=Math.floor(building.y), col=Math.floor(building.x);
+      const lot=Number(building.id.split("-").at(-1));
+      const kind=["Exchange","Works","House"][lot];
+      building.name=String((col+1)*10+lot)+" "+["Cedar","Marina","Foundry","Juniper","Harbour","Circuit","Orchard","Union","Quay"][row]+" "+kind;
+    }
+  }
+  const outline = [[0,2],[2,0],[9,0],[11,2],[11,7],[9,9],[2,9],[0,7]];
+  return {districts, buildings, outline, distance, fitsIsland, random};
+})();
+
 const PEOPLE = [
   {id:"aarav",name:"Aarav",role:"Systems Architect",home:"tower",start:"tower",needs:[80,68,47]},
   {id:"meera",name:"Meera",role:"Model Alignment Researcher",home:"chip",start:"chip",needs:[73,76,60]},
@@ -629,6 +725,37 @@ const districtById = Object.fromEntries(districts.map(district=>[district.id,dis
 const peopleById = Object.fromEntries(PEOPLE.map(person=>[person.id,person]));
 const districtName = id=>districtById[id].name;
 const NEEDS = ["energy","focus","social"];
+// Public place ids stay independent of the district ids used by courier routes.
+const CITY_PLACES=[
+  {id:"harbour",name:"Jarvis Harbour",note:"Waterfront start · north road to Kailash",x:150,z:213},
+  {id:"tower",name:"Jarvis Tower",note:"District 01 · lobby and lift",district:"tower"},
+  {id:"office32",name:"Level 32 Penthouse",note:"Dispatch desk · territory table and lounge",floor:32},
+  {id:"labs",name:"AI Labs",note:"Research campus · model cluster",district:"chip"},
+  {id:"dev",name:"Dev District",note:"Engineering studios · data exchange",district:"code"},
+  {id:"grid",name:"Green Grid",note:"Solar gardens · battery storage",district:"leaf"},
+  {id:"docks",name:"Innovation Docks",note:"Cargo terminal · convoy route",district:"waves"},
+  {id:"hillStation",name:"Hill Station",note:"Mountain tea · cottages and prayer flags"},
+  {id:"kailashOverlook",name:"Kailash Parwat",note:"48 m sanctuary · stop to clear heat"}
+];
+const placeById=new Map(CITY_PLACES.map(p=>[p.id,p]));
+const placeByDistrict=new Map(CITY_PLACES.filter(p=>p.district).map(p=>[p.district,p]));
+const lobbyIds=new Set(typeof CityLayout==="undefined"?districts.map(d=>d.id):CityLayout.buildings.map(b=>b.id));
+function visitPlace(id,lobbyId){
+  const place=placeById.get(id);
+  let changed=false;
+  if(place&&!city.visitedPlaces[id]){
+    city.visitedPlaces[id]=true;
+    if(place.district&&!city.visits.includes(place.district)) city.visits.push(place.district);
+    if(Object.hasOwn(city.discoveries,id)) city.discoveries[id]=true;
+    changed=true;
+  }
+  if(lobbyIds.has(lobbyId)&&!city.visitedBuildings.includes(lobbyId)){
+    city.visitedBuildings.push(lobbyId);
+    changed=true;
+  }
+  if(changed) saveCity();
+  return changed;
+}
 const SAVE_KEY = "jtc_world_state_v1";
 const FIRST_MINUTE = 8*60+15;
 const MINUTES_PER_SECOND = 4;
@@ -740,6 +867,104 @@ const fleet=[
   {name:"Grid Utility Pod",color:"#a9db75",maxSpeed:2.08,acceleration:3.6,turnRate:4.5},
   {name:"Patrol Interceptor",color:"#94ddff",maxSpeed:3.85,acceleration:4,turnRate:3.6}
 ];
+const SLOT_KEY="jtc_world_slots_v1";
+const GARAGES=[
+  {id:"towerBay",name:"Tower Garage",x:144,z:143,district:"tower"},
+  {id:"devBay",name:"Dev Garage",x:220,z:92,district:"code"}
+];
+const markerColors={garage:"#ffbf54",lift:"#a591ff",pickup:"#74ffa1",drop:"#ff9857",rival:"#ff62a5",citizen:"#69e9fc",hill:"#bce981",peak:"#e8edff"};
+const servicePrices={repair:20,paint:25,engine:60,tires:45};
+function hydrateGarage(raw){
+  const classes=fleet.map((_,i)=>{
+    const spec=raw?.classes?.[i];
+    return {paint:Number.isInteger(spec?.paint)?bounds(spec.paint,0,5):0,
+      engine:Number.isInteger(spec?.engine)?bounds(spec.engine,0,3):0,tires:spec?.tires===true};
+  });
+  const integrity={};
+  for(const [id,hp] of Object.entries(raw?.integrity??{})){
+    if(/^(bike|roadster|patrol|traffic-\d+)$/.test(id)&&Number.isFinite(hp)) integrity[id]=bounds(hp,0,100);
+  }
+  return {classes,integrity};
+}
+function serviceRide(id,kind,action){
+  const g=city.garage,spec=g.classes[kind],cost=servicePrices[action];
+  if(!spec||!Number.isFinite(cost)||city.credits<cost) return false;
+  if(action==="repair"){
+    if((g.integrity[id]??100)>=100) return false;
+    g.integrity[id]=100;
+  }else if(action==="paint") spec.paint=spec.paint%5+1;
+  else if(action==="engine"){
+    if(spec.engine>=3) return false;
+    spec.engine++;
+  }else{
+    if(spec.tires) return false;
+    spec.tires=true;
+  }
+  city.credits-=cost;
+  saveCity();
+  return true;
+}
+function slots(){
+  const saved=readSave(SLOT_KEY);
+  return Array.from({length:8},(_,i)=>saved?.[i]?.state?.version===1?saved[i]:null);
+}
+function slotAction(index,action){
+  if(!Number.isInteger(index)||index<0||index>=8) return false;
+  const list=slots();
+  if(action==="load"){
+    if(!list[index]) return false;
+    const snapshot=list[index].state;
+    const restored=hydrate(snapshot);
+    if(restored.syndicate.activeContract?.op==="supply"){
+      restored.syndicate.activeContract.deadline=Date.now()+Math.max(0,restored.syndicate.activeContract.deadline-list[index].timestamp);
+    }
+    restored.loadId=Date.now()+"-"+index;
+    city=restored;resetPending=false;lastSnapshot=null;
+    saveCity();sound.update();
+    if(typeof dispatchEvent==="function") dispatchEvent(new CustomEvent("worldchange",{detail:{loaded:true}}));
+    return true;
+  }
+  if(action==="save"){
+    saveCity();
+    list[index]={timestamp:Date.now(),district:city.locationName,credits:city.credits,
+      rank:city.syndicate.rank,state:JSON.parse(JSON.stringify(city))};
+  }else if(action==="clear") list[index]=null;
+  else return false;
+  try{localStorage.setItem(SLOT_KEY,JSON.stringify(list));return true;}catch{return false;}
+}
+function openSlots(){
+  const dialog=document.getElementById("slots");
+  function draw(){
+    dialog.replaceChildren();
+    const heading=document.createElement("h2"),close=document.createElement("button");
+    heading.textContent="Manual saves";close.textContent="Close";close.onclick=()=>dialog.close();
+    dialog.append(close,heading);
+    slots().forEach((slot,index)=>{
+      const row=document.createElement("section"),label=document.createElement("strong"),details=document.createElement("small");
+      label.textContent="Slot "+(index+1);
+      details.textContent=slot?[slot.district,"$"+slot.credits,slot.rank,new Date(slot.timestamp).toLocaleString()].join(" · "):"Empty";
+      row.append(label,details);
+      for(const action of ["Save","Load","Clear"]){
+        const button=document.createElement("button");
+        button.textContent=action;button.disabled=!slot&&action!=="Save";
+        button.onclick=()=>{
+          if(slot&&!confirm((action==="Save"?"Overwrite":action)+" slot "+(index+1)+"?"+
+            (action==="Load"?" This replaces the live save in both views.":""))) return;
+          if(!slotAction(index,action.toLowerCase())){alert("Save storage is unavailable or full.");return;}
+          if(action==="Load") dialog.close();
+          else draw();
+        };
+        row.append(button);
+      }
+      dialog.append(row);
+    });
+  }
+  draw();dialog.showModal();
+  const sync=e=>{if(e.key===SLOT_KEY) draw();};
+  addEventListener("storage",sync);
+  dialog.addEventListener("close",()=>removeEventListener("storage",sync),{once:true});
+}
+
 const routes=[
   {name:"Night freight",stops:["waves","code","tower"],pay:150},
   {name:"Quiet circuit",stops:["chip","leaf","waves"],pay:180},
@@ -763,6 +988,10 @@ function readSave(key){
 }
 function hydrate(raw){
   const data=loadCity(raw);
+  data.garage=hydrateGarage(raw?.garage);
+  data.loadId=raw?.loadId??"initial";
+  data.locationName=typeof raw?.locationName==="string"?raw.locationName.slice(0,80):"Jarvis Tower";
+  data.rivals=Array.isArray(raw?.rivals)?raw.rivals.filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)).slice(0,2):[];
   data.streetMemories=Array.isArray(raw?.streetMemories)
     ? raw.streetMemories.filter(item=>typeof item?.text==="string"&&Number.isFinite(item.at)&&typeof item.ids==="string").slice(-60)
     : [];
@@ -776,6 +1005,16 @@ function hydrate(raw){
   }
   const saved=raw?.syndicate;
   data.discoveries={hillStation:!!raw?.discoveries?.hillStation,kailashOverlook:!!raw?.discoveries?.kailashOverlook};
+  data.visitedBuildings=[...new Set(Array.isArray(raw?.visitedBuildings)?raw.visitedBuildings.filter(id=>lobbyIds.has(id)):[])];
+  data.visitedBuildingsCount=data.visitedBuildings.length;
+  data.visitedPlaces={};
+  for(const {id,district} of CITY_PLACES){
+    const found=raw?.visitedPlaces?.[id]===true||!!data.discoveries[id]||
+      !!district&&(data.visits.includes(district)||data.visitedBuildings.includes(district));
+    data.visitedPlaces[id]=found;
+    if(district&&found&&!data.visits.includes(district)) data.visits.push(district);
+    if(Object.hasOwn(data.discoveries,id)) data.discoveries[id]=found;
+  }
   group.tributeByDistrict=districtMap(0);
   for(const {id} of districts) group.tributeByDistrict[id]=safe(saved?.tributeByDistrict?.[id]);
   group.tributeDay=safe(saved?.tributeDay)||timeAt(data.elapsed).day;
@@ -827,6 +1066,11 @@ function saveCity(){
     if(JSON.stringify(remote)!==lastSnapshot){
       const previous=JSON.parse(lastSnapshot);
       const latest=hydrate(remote);
+      if(latest.loadId!==(previous.loadId??"initial")){
+        city=latest;lastSnapshot=JSON.stringify(remote);updateClock();return;
+      }
+      city.visitedBuildings=[...new Set([...city.visitedBuildings,...latest.visitedBuildings])];
+      for(const {id} of CITY_PLACES) city.visitedPlaces[id] ||= latest.visitedPlaces[id];
       for(const id of Object.keys(city.discoveries)) city.discoveries[id] ||= latest.discoveries[id];
       let duplicate=0;
       for(const {id} of districts){
@@ -835,7 +1079,7 @@ function saveCity(){
         duplicate+=Math.max(0,Math.min(local,paid)-(previous.syndicate.tributeByDistrict?.[id]??0));
       }
       city.credits=Math.max(0,latest.credits+city.credits-previous.credits-duplicate);
-      for(const key of ["syndicate","heat","muted","theme","rate","reactions"]){
+      for(const key of ["syndicate","heat","muted","theme","rate","reactions","garage","locationName","rivals"]){
         if(JSON.stringify(city[key])===JSON.stringify(previous[key])) city[key]=latest[key];
       }
       const group=city.syndicate;
@@ -868,6 +1112,7 @@ function saveCity(){
     }
     group.tributeDay=city.day;
   }
+  city.visitedBuildingsCount=city.visitedBuildings.length;
   city.visitedDistricts=Object.fromEntries(districts.map(d=>[d.id,city.visits.includes(d.id)]));
   for(const c of city.citizens){
     c.relationships=Object.fromEntries(PEOPLE.filter(p=>p.id!==c.id).map(p=>[p.id,city.pairs[pairKey(p.id,c.id)]?.affinity??0]));
@@ -895,10 +1140,11 @@ addEventListener("storage",event=>{
   const raw=readSave(SAVE_KEY);
   resetPending=!raw;
   lastSnapshot=raw?JSON.stringify(raw):null;
+  const oldId=city.loadId;
   city=hydrate(raw);
   updateClock();
   sound.update();
-  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw}}));
+  dispatchEvent(new CustomEvent("worldchange",{detail:{reset:!raw,loaded:oldId!==city.loadId}}));
 });
 addEventListener("pagehide",saveCity);
 document.addEventListener("visibilitychange",()=>{if(document.hidden) saveCity();});
@@ -1049,6 +1295,7 @@ function installTerminal(dialog,onDispatch){
   const cool=button("Clear heat · $25",()=>{
     if(city.credits>=25&&city.heat){city.credits-=25;city.heat=0;sound.update();}
   });
+  button("Save / Load",openSlots);
   button("Close",()=>dialog.close());
   function refresh(){
     const group=city.syndicate;
@@ -1529,9 +1776,9 @@ function streetStep(dt){
   const zone=currentGate();
 
   if(zone && !city.visits.includes(zone.id)){
-    city.visits.push(zone.id);
+    city.locationName=zone.name;
+    visitPlace(placeByDistrict.get(zone.id).id);
     notify("Visited "+zone.name+".");
-    saveCity();
   }
   play.zone=zone?.id??null;
   const bump=!!play.vehicle&&play.speed>1.15&&
@@ -1669,8 +1916,35 @@ function refreshInspector(){
     }
   }
 }
+function projectFeatures(){
+  const run=city.syndicate.activeContract,stop=contractStop();
+  const markers=GARAGES.map(g=>[g.id,g.name,"G",markerColors.garage,g.x/25,g.z/25]);
+  markers.push(["office32","Level 32 lift","L",markerColors.lift,6.4,4.85]);
+  if(stop){
+    const gate=gates[stop],drop=run.index>0&&!(run.op==="supply"&&run.index===1);
+    markers.push([placeByDistrict.get(stop).id,run.name,drop?"↓":"↑",drop?markerColors.drop:markerColors.pickup,gate.x-.35,gate.y]);
+  }
+  if(city.heat){
+    const rivals=city.rivals.length?city.rivals:[{x:110,z:200},{x:128,z:200}];
+    for(const car of rivals) markers.push(["docks","Rival convoy","◆",markerColors.rival,car.x/25,car.z/25]);
+  }
+  const layer=$("features");
+  while(layer.children.length>markers.length) layer.lastChild.remove();
+  markers.forEach(([id,title,symbol,color,x,y],i)=>{
+    let link=layer.children[i];
+    if(!link){link=document.createElement("a");layer.append(link);}
+    if(link.title!==title||link.textContent!==symbol||link.dataset.id!==id){
+      link.title=title;link.setAttribute("aria-label",title);link.textContent=symbol;link.dataset.id=id;
+      link.href="after-hours/ride.html?place="+id;
+      link.style.color=color;
+    }
+    const [px,py]=point(x,y,.1);
+    link.style.transform="translate("+Math.round(px-10)+"px,"+Math.round(py-10)+"px)";
+  });
+}
 function projectCitizens(){
   if(!view.width) return;
+  projectFeatures();
   const groups=new Map();
   for(const citizen of city.citizens){
     const at=currentDistrict(citizen);
@@ -1770,10 +2044,53 @@ function refreshPlay(){
   $("interact").disabled=!running||!roof&&!near&&!play.vehicle;
   setText($("play-notice"),[contractText(),play.elapsed<play.noticeUntil?play.notice:""].filter(Boolean).join(" · "));
 }
+function placeLink(place){
+  const a=document.createElement("a");
+  a.textContent=place.name;
+  a.href="after-hours/ride.html?place="+encodeURIComponent(place.id);
+  a.title=place.note??"Enter lobby";
+  return a;
+}
+for(const place of CITY_PLACES){
+  const link=placeLink(place);
+  link.dataset.place=place.id;
+  $("city-places").append(link);
+}
+for(const id of ["kailashOverlook","hillStation","harbour"]){
+  const link=placeLink(placeById.get(id));
+  link.id=id;
+  link.textContent=(id==="harbour"?"Ride from harbour":link.textContent)+" ↗";
+  $("north-route").append(link);
+}
+function listLobbies(){
+  if(!$("lobbies").open) return;
+  const query=$("lobby-query").value.toLowerCase().trim();
+  const links=[];
+  for(const b of CityLayout.buildings){
+    if(!(b.name+" "+districtName(b.district)).toLowerCase().includes(query)) continue;
+    const link=placeLink({...b,id:placeByDistrict.get(b.id)?.id??b.id});
+    link.dataset.found=city.visitedBuildings.includes(b.id);
+    link.title=districtName(b.district)+" · "+(link.dataset.found==="true"?"Visited":"Enter lobby");
+    links.push(link);
+  }
+  $("lobby-links").replaceChildren(...(links.length?links:["No matching lobbies"]));
+}
+$("lobbies").ontoggle=listLobbies;
+$("lobby-query").oninput=listLobbies;
+let lastVisits="";
 function refreshInterface(){
-  for(const [id,found] of Object.entries(city.discoveries)){
-    $(id).dataset.found=found;
-    $(id).title=found?"Discovered · revisit in 3D":"Explore in 3D";
+  const signature=JSON.stringify([city.visitedPlaces,city.visitedBuildingsCount]);
+  if(signature!==lastVisits){
+    lastVisits=signature;
+    const total=Object.values(city.visitedPlaces).filter(Boolean).length;
+    setText($("visit-totals"),total+" / "+CITY_PLACES.length+" places · "+city.visitedBuildingsCount+" / "+lobbyIds.size+" lobbies");
+    for(const link of document.querySelectorAll("#city-places a,#north-route a")){
+      const id=link.dataset.place||link.id;
+      const visited=city.visitedPlaces[id];
+      link.dataset.found=visited;
+      link.title=(visited?"Visited · ":"")+placeById.get(id).note;
+    }
+    listLobbies();
   }
   const time=timeAt(city.elapsed);
   if(previousClock!==time.clock){
@@ -1910,7 +2227,7 @@ $("gig-button").addEventListener("click",toggleGig);
 $("touch-honk").addEventListener("click",streetPulse);
 const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ShiftLeft","ShiftRight"]);
 addEventListener("keydown",event=>{
-  if($("office").open||mode!=="play"||!running||event.altKey||event.ctrlKey||event.metaKey) return;
+  if($("slots").open||$("office").open||mode!=="play"||!running||event.altKey||event.ctrlKey||event.metaKey) return;
   if(moveKeys.has(event.code)){
     event.preventDefault();
     keys.add(event.code);
@@ -1935,7 +2252,7 @@ for(const button of document.querySelectorAll("[data-key]")){
 function animate(now){
   const dt=lastStep===undefined?0:Math.min(.05,(now-lastStep)/1000);
   lastStep=now;
-  if(running&&!$("office").open){
+  if(running&&!$("office").open&&!$("slots").open){
     debt+=dt;
     while(debt>=STEP){
       peopleStep(STEP*city.rate);
@@ -1959,6 +2276,7 @@ function animate(now){
   }
   requestAnimationFrame(animate);
 }
+$("saves").onclick=openSlots;
 $("terminal").onclick=installTerminal($("office"),()=>{
   if(!city.heat) clearHeat();
   play.heat=city.heat;
@@ -1966,7 +2284,7 @@ $("terminal").onclick=installTerminal($("office"),()=>{
   refreshInterface();
 });
 addEventListener("worldchange",event=>{
-  if(event.detail.reset) resetPlay();
+  if(event.detail.reset||event.detail.loaded) resetPlay();
   if(!city.heat) clearHeat();
   play.heat=city.heat;
   setTheme(city.theme);

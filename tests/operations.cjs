@@ -12,7 +12,7 @@ let time=1000;
 function load(){
   const dialog={children:[],append(...items){this.children.push(...items)},close(){},addEventListener(){}};
   const document={createElement:()=>({add(){},setAttribute(){}}),getElementById:()=>({}),addEventListener(){}};
-  const context={districts,document,Date:{now:()=>time},Option:class{},addEventListener(){},
+  const context={CityLayout:vm.runInNewContext(fs.readFileSync("after-hours/city-layout.js","utf8")+"\nCityLayout"),districts,document,Date:{now:()=>time},Option:class{},addEventListener(){},
     localStorage:{getItem:k=>localStorage.get(k),setItem:(k,v)=>localStorage.set(k,v)}};
   const engine=vm.runInNewContext(world+"\ncreateWorld(districts,()=>0)",context);
   engine.installTerminal(dialog,()=>{});
@@ -83,3 +83,48 @@ assert.equal(saved.syndicate.tributeByDistrict.tower,25);
 assert.equal(saved.syndicate.tributeByDistrict.leaf,0);
 assert(saved.discoveries.hillStation&&saved.discoveries.kailashOverlook);
 console.log("Discoveries and one midnight tribute across two writers passed.");
+
+const layoutSource=fs.readFileSync("after-hours/city-layout.js","utf8");
+assert(atlas.includes(layoutSource));
+const layout=vm.runInNewContext(layoutSource+"\nCityLayout");
+localStorage.clear();
+const live=load().engine;
+live.city.credits=800;
+live.city.garage.integrity.bike=0;
+assert(live.serviceRide("bike",0,"repair"));
+assert(!live.serviceRide("bike",0,"repair"));
+assert(live.serviceRide("bike",0,"paint"));
+assert(live.serviceRide("bike",0,"tires"));
+for(let i=0;i<3;i++) assert(live.serviceRide("bike",0,"engine"));
+assert(!live.serviceRide("bike",0,"engine"));
+const reloaded=load().engine;
+assert.equal(reloaded.city.garage.integrity.bike,100);
+assert.equal(reloaded.city.credits,530);
+assert.equal(JSON.stringify(reloaded.city.garage.classes[0]),JSON.stringify({paint:1,engine:3,tires:true}));
+for(const place of reloaded.CITY_PLACES) reloaded.visitPlace(place.id);
+for(const {id} of layout.buildings) reloaded.visitPlace(null,id);
+reloaded.visitPlace(null,"tower");
+assert.equal(reloaded.city.visitedBuildingsCount,239);
+assert.equal(Object.values(reloaded.city.visitedPlaces).filter(Boolean).length,9);
+for(let i=0;i<8;i++){
+  reloaded.city.credits=90+i;reloaded.city.heat=i%4;
+  reloaded.city.syndicate.takenVehiclesCount=i;
+  reloaded.city.locationName="District "+i;
+  assert(reloaded.slotAction(i,"save"));
+}
+assert(!reloaded.slotAction(8,"save"));
+for(let i=7;i>=0;i--){
+  const session=load().engine;
+  assert.equal(session.slots().length,8);
+  assert.equal(session.slots()[i].district,"District "+i);
+  assert(session.slotAction(i,"load"));
+  const restored=load().engine.city;
+  assert.equal(restored.credits,90+i);
+  assert.equal(restored.heat,i%4);
+  assert.equal(restored.syndicate.takenVehiclesCount,i);
+  assert.equal(restored.visitedBuildingsCount,239);
+  assert.equal(restored.garage.classes[0].engine,3);
+  assert(session.slotAction(i,"clear"));
+  assert(!session.slotAction(i,"load"));
+}
+console.log("Nine places, all lobbies, repair, class upgrades and eight independent save slots passed.");

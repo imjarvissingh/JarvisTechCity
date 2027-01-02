@@ -1,11 +1,11 @@
-import {asphalt} from "./terrain-and-road.js";
+import {asphalt,hash2} from "./terrain-and-road.js";
 import * as THREE from "three";
 
 export const grid = 25;
 const boxGeometry = new THREE.BoxGeometry();
 const treeGeometry = new THREE.IcosahedronGeometry(1, 1);
 const materialCache = new Map();
-const shades = ["#92aebc", "#d5ae9d", "#7eacb8", "#d4c5a7", "#9ab9a5", "#b4a2c0"];
+const shades = ["#e3c6a1","#da997d","#86b9b2","#e9cd9e","#a9bb8a","#b5a3af"];
 const districtPalette = { tower: 2, chip: 5, code: 0, leaf: 4, waves: 1 };
 
 export function material(color, glow = 0) {
@@ -34,12 +34,27 @@ function canvasTexture(canvas) {
   return texture;
 }
 
-function facade(color, floors, day) {
+function facade(color, floors, day, finish) {
   const canvas=document.createElement("canvas");
   canvas.width=128; canvas.height=256;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle=color;
   ctx.fillRect(0,0,128,256);
+  for(let i=0;i<3200;i++){
+    ctx.fillStyle=hash2(i,5)>.5?"#74361d24":"#fff9cb40";
+    ctx.fillRect(hash2(i,2)*128,hash2(i,4)*256,finish==="concrete"?2.8:1,1);
+  }
+  if(finish==="metal"){
+    for(let x=0;x<128;x+=4){
+      ctx.fillStyle="#39454c69";ctx.fillRect(x,0,2,256);
+      ctx.fillStyle="#fffdec79";ctx.fillRect(x+2,0,1,256);
+    }
+  }else if(finish==="concrete"){
+    for(let row=0;row<256;row+=32){
+      ctx.fillStyle="#624c4544";ctx.fillRect(0,row,128,1);
+      for(let i=0;i<12;i++) ctx.fillRect(hash2(i,row)*128,row,1,hash2(i,9)*9);
+    }
+  }
   const floorHeight=256/floors;
   for(let row=0;row<floors;row++){
     const top=row*floorHeight;
@@ -60,6 +75,34 @@ function facade(color, floors, day) {
     }
   }
   return new THREE.MeshLambertMaterial({map:canvasTexture(canvas),emissive:"#c5dae4",emissiveIntensity:day?.04:.18});
+}
+
+function tiles(){
+  const c=document.createElement("canvas");c.width=c.height=128;
+  const ctx=c.getContext("2d");
+  for(let row=0;row<16;row++) for(let col=0;col<16;col++){
+    const x=col*8,y=row*8;
+    ctx.fillStyle=hash2(col,row)>.55?"#b46142":"#c77a52";
+    ctx.fillRect(x,y,8,8);
+    ctx.fillStyle="#6c372a";ctx.fillRect(x,y,1,8);ctx.fillRect(x,y,8,1);
+    ctx.fillStyle="#ffb983";ctx.fillRect(x+2,y+1,1,7);
+  }
+  return new THREE.MeshLambertMaterial({map:canvasTexture(c)});
+}
+
+// One shadow mesh per grove, with the rim sampled against the ground.
+export function treeShadows(parent,entries,elevation=()=>0){
+  const vertices=[];
+  for(const [x,,z] of entries){
+    const point=a=>{
+      const u=x+1.27*Math.cos(a),v=z+.76*Math.sin(a);
+      return [u,elevation(u,v)+.08,v];
+    };
+    for(let i=0;i<12;i++) vertices.push(x,elevation(x,z)+.08,z,...point((i+1)*Math.PI/6),...point(i*Math.PI/6));
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  parent.add(new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:"#282339",transparent:true,opacity:.32,depthWrite:false})));
 }
 
 function land(parent, points, height, color) {
@@ -120,7 +163,12 @@ function streets(scene) {
     const width=major?5.6:4.45;
     const x=vertical?fixed:mid, z=vertical?mid:fixed;
     box(scene,"#adada0",x,.018,z,vertical?width+1.0:length,.043,vertical?length:width+1);
-    box(scene,wet,x,.046,z,vertical?width:length,.024,vertical?length:width);
+    const surface=wet.clone();
+    for(const key of ["map","roughnessMap"]){
+      surface[key]=wet[key].clone();
+      surface[key].repeat.y=length/12;
+    }
+    box(scene,surface,x,.046,z,width,.024,length,vertical?0:Math.PI/2);
     for(let pos=start+.13;pos<end-.08;pos+=.22){
       const at=pos*grid;
       dash.push([vertical?fixed:at,.067,vertical?at:fixed,vertical?.075:2.1,.008,vertical?2.1:.075]);
@@ -216,6 +264,7 @@ function palms(scene,buildings){
   geometry.computeVertexNormals();
   scene.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color:"#547a68",side:THREE.DoubleSide})));
   batch(scene,boxGeometry,material("#887e69"),trunks);
+  treeShadows(scene,trunks);
 }
 
 export function makeStreetScene(outline, rawBuildings, hour) {
@@ -247,12 +296,13 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     const h=Math.max(3.5,building.height*16);
     const palette = building.landmark?districtPalette[building.district]:(index+districtPalette[building.district])%shades.length;
     const floors=Math.min(22,Math.max(2,Math.round(h/3)));
-    const key=palette+":"+floors;
+    const finish=building.district==="waves"?"metal":palette%2?"stucco":"concrete";
+    const key=palette+":"+floors+":"+finish;
     if(!cachedFacades.has(key)){
-      const night=facade(shades[palette],floors,false);
+      const night=facade(shades[palette],floors,false,finish);
       night.emissiveMap=night.map;
       night.emissiveIntensity=.52;
-      cachedFacades.set(key,{day:facade(shades[palette],floors,true),night,entries:[]});
+      cachedFacades.set(key,{day:facade(shades[palette],floors,true,finish),night,entries:[]});
     }
     const pair=cachedFacades.get(key);
     pair.entries.push([x,h/2,z,w,h,d]);
@@ -285,7 +335,7 @@ export function makeStreetScene(outline, rawBuildings, hour) {
   for(const pair of cachedFacades.values()) walls.push([batch(scene,boxGeometry,pair.day,pair.entries),pair]);
   palms(scene,buildings);
   awnings.forEach((entries,i)=>batch(scene,boxGeometry,material(["#ff9b85","#82d3c1","#c2a1d3"][i],.35),entries));
-  batch(scene,boxGeometry,material("#c2ccc4"),roofs);
+  batch(scene,boxGeometry,tiles(),roofs);
   batch(scene,boxGeometry,material("#879294"),entryFrames);
   batch(scene,boxGeometry,material("#2b555d"),doors);
   batch(scene,boxGeometry,material("#9caea9"),doorDetails);
@@ -309,6 +359,7 @@ export function makeStreetScene(outline, rawBuildings, hour) {
     trunks.push([x,.81,z,.21,1.62,.21]);
     trees.push([x,2.02,z,canopy,1.48,canopy]);
   }
+  treeShadows(scene,trunks);
   for(let i=2;i<=9;i++){
     const x=i*grid+3.4;
     for(const z of [4*grid+3.25,7*grid-3.24]){
@@ -363,19 +414,19 @@ export function makeStreetScene(outline, rawBuildings, hour) {
       const angle=(minutes-360)*Math.PI/750;
       const height=Math.sin(angle);
       const light=THREE.MathUtils.smoothstep(height,-.32,.34);
-      const warmth=1-THREE.MathUtils.smoothstep(Math.abs(height),0,.44);
+      const warmth=1-THREE.MathUtils.smoothstep(Math.abs(height),0,.74);
       u.sunDirection.value.set(Math.cos(angle),height,-.33).normalize();
       sunlight.position.copy(u.sunDirection.value).multiplyScalar(150);
       sunlight.intensity=.38+1.9*light;
-      ambient.intensity=.96+light;
-      blend(ambient.color,"#a4aeef","#e2f4ff",light);
-      blend(ambient.groundColor,"#636681","#afa08f",light);
-      blend(sunlight.color,"#9cafff","#fff0d0",light).lerp(new THREE.Color("#ffa064"),warmth);
+      ambient.intensity=1.12+light*1.52;
+      blend(ambient.color,"#a4aeef","#6ba3be",light);
+      blend(ambient.groundColor,"#636681","#5c4938",light);
+      blend(sunlight.color,"#9cafff","#ffbe73",light).lerp(new THREE.Color("#ffa064"),warmth);
       blend(u.top.value,"#101939","#5097c6",light);
-      blend(u.horizon.value,"#49436c","#f6e2cc",light).lerp(new THREE.Color("#ff986c"),warmth);
+      blend(u.horizon.value,"#49436c","#ffd7a4",light).lerp(new THREE.Color("#ff986c"),warmth);
       u.sand.value.copy(u.horizon.value).multiplyScalar(.7);
       u.dusk.value=light;
-      scene.fog.color.copy(u.sand.value);
+      scene.fog.color.copy(u.horizon.value);
       scene.fog.density=.0047-light*.0009;
       bulbs.emissiveIntensity=night?1.8:0;
       wash.visible=beam.visible=night;

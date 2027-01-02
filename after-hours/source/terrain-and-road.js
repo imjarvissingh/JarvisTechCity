@@ -100,12 +100,24 @@ export function applyElevationVertexColors(geometry){
 export function asphalt(lines=false){
   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=512;
   const ctx=canvas.getContext("2d");
-  ctx.fillStyle="#303841";ctx.fillRect(0,0,256,512);
+  ctx.fillStyle="#736f6b";ctx.fillRect(0,0,256,512);
   for(let i=0;i<5000;i++){
-    ctx.fillStyle=hash2(i,1)>.45?"#131b2577":"#65728866";
+    ctx.fillStyle=hash2(i,1)>.45?"#251e2044":"#f2debb45";
     ctx.fillRect(hash2(i,2)*256,hash2(i,3)*512,2,3);
   }
+  for(const track of [40,88,168,216]){
+    for(let i=-9;i<10;i++){
+      ctx.fillStyle="rgba(34,29,37,"+(.22*(1-Math.abs(i)/10))+")";
+      ctx.fillRect(track+i,0,1,512);
+    }
+  }
+  ctx.fillStyle="#423c3b96";
+  for(let i=0;i<5;i++){
+    const x=hash2(i,7)*230,y=hash2(i,8)*490;
+    for(let j=0;j<38;j++) ctx.fillRect(x+j,y+Math.sin(j*.42)+j*.36+hash2(i,j)*2,2,2);
+  }
   const roughnessMap=new THREE.CanvasTexture(canvas);
+  roughnessMap.anisotropy=8;
   roughnessMap.wrapT=THREE.RepeatWrapping;
   if(lines){
     ctx.fillStyle="#d9dfe8";
@@ -114,7 +126,7 @@ export function asphalt(lines=false){
     for(let y=16;y<512;y+=64) ctx.fillRect(125,y,6,34);
   }
   const map=new THREE.CanvasTexture(canvas);
-  map.colorSpace=THREE.SRGBColorSpace;map.wrapT=THREE.RepeatWrapping;
+  map.anisotropy=8;map.colorSpace=THREE.SRGBColorSpace;map.wrapT=THREE.RepeatWrapping;
   return new THREE.MeshStandardMaterial({map,roughnessMap,roughness:.96,metalness:.12});
 }
 export function buildHillStationRoad({segments=160,halfWidth=5.4,skirtDrop=5.5,postEvery=4,start=-260,end=-560}={}){

@@ -197,9 +197,50 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     }
     dirty=true;
   }
+  // Reuse three articulated figures for short-lived exits. They do not replace residents.
+  const drivers=[];
+  function eject(position){
+    const node=lanes.reduce((a,b)=>gap(a,position)<gap(b,position)?a:b);
+    const options=lanes.filter(n=>gap(n,node)<18);
+    const goal=options.reduce((a,b)=>gap(a,position)>gap(b,position)?a:b);
+    let driver=drivers.find(d=>!d.body.visible);
+    if(!driver&&drivers.length<3){
+      driver=makeWalker(drivers.length+2);
+      const shape=new THREE.BoxGeometry(),round=new THREE.SphereGeometry(.5,9,7);
+      for(const {bone,round:isRound,color} of driver.parts){
+        bone.add(new THREE.Mesh(isRound?round:shape,new THREE.MeshLambertMaterial({color})));
+      }
+      const blob=new THREE.Mesh(shade.geometry,shade.material);
+      blob.rotation.x=-Math.PI/2;blob.scale.set(.34,.24,1);
+      driver.body.add(blob);driver.body.name="fleeing-driver";
+      drivers.push(driver);scene.add(driver.body);
+    }
+    driver??=drivers.reduce((a,b)=>a.until<b.until?a:b);
+    driver.body.visible=true;
+    driver.body.position.set(node.x,.075,node.z);
+    driver.path=route(node,goal);
+    driver.until=now+5;
+  }
+  function moveDrivers(dt){
+    for(const d of drivers){
+      const target=d.path[0],pos=d.body.position;
+      if(!target||now>d.until){d.body.visible=false;continue;}
+      const distance=gap(pos,target),step=Math.min(1,dt*4.4/Math.max(.001,distance));
+      d.body.rotation.y=Math.atan2(target.x-pos.x,target.z-pos.z);
+      pos.x+=(target.x-pos.x)*step;pos.z+=(target.z-pos.z)*step;
+      if(step===1) d.path.shift();
+      for(const {hip,knee,shoulder,side} of d.limbs){
+        hip.rotation.x=side*.72*Math.sin(now*15);
+        knee.rotation.x=.48*Math.max(0,side*Math.cos(now*15));
+        shoulder.rotation.x=-hip.rotation.x;
+      }
+    }
+  }
   function react(position,theft=false){
+    let witnesses=0;
     for(const p of people){
-      if(gap(p,position)>(theft?14:9)) continue;
+      if(gap(p,position)>(theft?18:9)) continue;
+      witnesses++;
       if(p.state==="converse") p.other.until=now;
       p.state=theft?"flee":"react_horn";
       p.until=now+(theft?3.7:1.2);p.nextTalk=now+9;
@@ -212,6 +253,7 @@ export function createCrowd(scene,buildings,districts,world,viewport){
       if(theft) world.streetMeeting(p,{id:"driver"},districtAt(p),
         p.name+" saw someone take a "+theft+" near "+districts.find(d=>d.id===districtAt(p)).name+".");
     }
+    return witnesses;
   }
   function tick(dt,player,look,traffic=[]){
     const minutes=world.city.clockMinutes;
@@ -219,6 +261,7 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     const rush=minutes>=450&&minutes<570||minutes>=1020&&minutes<1200;
     resize(5+(minutes>=1380||minutes<330?8:rush?24:16));
     now+=dt;
+    moveDrivers(dt);
     for(const p of people){
       if(p.until<=now){
         p.bubble?.remove();p.bubble=null;
@@ -310,5 +353,5 @@ export function createCrowd(scene,buildings,districts,world,viewport){
     document.getElementById("memory").textContent=person?.memories.at(-1)?.text??memories.at(-1)?.text??"No memories yet.";
     document.getElementById("greeting").showModal();
   }
-  return {tick,bubbles,react,greet,near:position=>people.filter(p=>gap(p,position)<3).sort((a,b)=>gap(a,position)-gap(b,position))[0]};
+  return {tick,bubbles,react,eject,greet,walkers:()=>people,near:position=>people.filter(p=>gap(p,position)<3).sort((a,b)=>gap(a,position)-gap(b,position))[0]};
 }

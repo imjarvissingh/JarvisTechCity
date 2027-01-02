@@ -8,6 +8,10 @@
   <title>After Hours · Jarvis Tech City</title>
   <link rel="stylesheet" href="ride.css">
   <link rel="stylesheet" href="after-hours.css">
+<script>
+if(location.protocol!=="file:" && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("../sw.js").catch(()=>{});
+</script>
 </head>
 <body>
   <main class="game" id="game" aria-label="Jarvis Tech City game">
@@ -26,6 +30,7 @@
     <div class="zone panel">
       <div class="kicker"><span class="pip"></span><span id="mode">CYCLING</span> <span class="split">/</span> <span id="city-time">17:45</span></div>
       <h1 id="location">Jarvis Tower</h1>
+      <div class="stats"><b id="wallet"></b><span id="heat"></span><span id="vehicle-name"></span><div id="pace" class="pace">0 <span>KM/H</span></div></div>
       <p id="world-info"></p><button id="terminal" class="quiet" hidden>Level 32 dispatch</button><button id="bribe" class="quiet" hidden>Rival convoy · Bribe $30</button><p id="location-detail">Harbour Avenue</p>
     </div>
     <section class="job-panel panel" id="job-panel" aria-labelledby="job-name" hidden>
@@ -39,12 +44,13 @@
       <canvas id="mini" width="228" height="167" aria-label="Player and destination positions"></canvas>
       <div class="destination" id="destination"></div>
     </aside>
+    <button id="ride-prompt" hidden type="button"></button>
     <div class="action-panel panel" id="action-panel" hidden>
       <span class="action-name" id="action-name"></span>
       <button id="interact" type="button"></button>
     </div>
     <div class="ride-panel panel">
-      <div id="pace" class="pace">0 <span>KM/H</span></div>
+
       <button type="button" id="bike-toggle">Park bike <kbd>B</kbd></button>
     </div>
     <div class="guide panel" id="guide"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>Drag to look</span> <kbd>E</kbd> Interact <kbd>V</kbd> Camera <kbd>Space</kbd> Horn + brake</div>
@@ -72,7 +78,8 @@
   <dialog id="places">
     <section aria-labelledby="places-heading">
       <div class="dialog-top"><h2 id="places-heading">Places to visit</h2><button id="close-directory" type="button" aria-label="Close places">×</button></div>
-      <label for="place-search">Search names, districts, and addresses</label>
+      <p id="place-totals"></p>
+      <label for="place-search">Choose a place to visit now or select Route to travel there.</label>
       <input id="place-search" type="search" autocomplete="off" placeholder="Search places">
       <div id="place-list"></div>
     </section>
@@ -91,6 +98,8 @@
     </section>
   </dialog>
   <dialog id="office"></dialog>
+  <dialog id="garage"></dialog>
+  <dialog id="slots"></dialog>
   <script src="world.js"></script>
   <script src="city-layout.js"></script>
   <script src="ride.js" defer></script>

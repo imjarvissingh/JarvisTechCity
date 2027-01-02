@@ -1,3 +1,4 @@
+import {pursue} from "./traffic.js";
 import * as THREE from "three";
 import {batch,box,material,plaque} from "./street-scene.js";
 import {mistTexture} from "./highlands.js";
@@ -102,13 +103,17 @@ export function rivals(scene,world,button){
     world.city.credits+=60;world.city.syndicate.intercepts++;
     world.city.heat=Math.min(3,world.city.heat+1);
     world.sound.pickup();resolve("Convoy intercepted · +$60");
-  },tick(dt,p,allowed){
+  },tick(dt,p,allowed,velocity,passable){
     rest=Math.max(0,rest-dt);
     const active=allowed&&world.city.heat>0&&!rest;
     cars.forEach(car=>car.visible=!!active);
     if(active){
-      progress+=dt*(4+world.city.heat);
-      cars.forEach((car,i)=>pose(car,progress-i*6));
+      if(engaged&&velocity&&passable){
+        cars.forEach((car,i)=>pursue(car,p,velocity,dt*(5.5+world.city.heat-i),passable));
+      }else{
+        progress+=dt*(4+world.city.heat);
+        cars.forEach((car,i)=>pose(car,progress-i*6));
+      }
       range=Math.min(...cars.map(c=>Math.hypot(c.position.x-p.x,c.position.z-p.z)));
       if(range<=18) engaged=true;
       if(engaged&&range>42){

@@ -64,3 +64,33 @@
 .street-talk{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .street-talk span{position:absolute;transform:translate(-50%,-100%);max-width:185px;padding:6px 9px;color:#132637;background:#f7faf4f5;border-radius:9px 9px 9px 1px;font:600 11px/1.35 system-ui;box-shadow:0 2px 9px #0003}
 #greeting p{color:#cbe0e7;line-height:1.5;font-size:14px}
+#place-totals{color:var(--mint);font-size:13px;margin:8px 0}
+.place-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+#place-list [data-found=true]::before{content:"✓ ";color:var(--mint)}
+#place-list .place-row button:last-child{color:var(--mint);padding:10px}
+.zone{background:linear-gradient(115deg,#241d20f5,#211e29e3);border:1px solid #ffd3904d;border-left:3px solid #ffbf64;color:#fff1cf;max-width:min(294px,calc(100% - 275px));padding:11px 14px}
+.zone .kicker,.zone .pace span,#heat,.zone #wallet{color:#ffca73}
+.zone .pip{background:#ffca73;box-shadow:0 0 10px #ffca7388}
+.zone h1{font-size:21px;font-weight:850;font-style:italic}
+.stats{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+#heat{letter-spacing:1px}
+.stats .pace{font-size:18px;letter-spacing:-.025em}
+#world-info,.zone #location-detail{color:#e8d9c0;font-size:10px;line-height:1.32}
+#ride-prompt{position:absolute;transform:translate(-50%,-100%);border:1px solid #ffcc7d;background:#211c20ef;color:#ffe8b2;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:750;box-shadow:0 4px 14px #0004;white-space:nowrap}
+#ride-prompt::after{content:"";position:absolute;top:100%;left:50%;border:5px solid transparent;border-top-color:#ffcc7d}
+.job-panel{top:248px}
+@media(pointer:coarse),(max-width:660px){
+  .zone{padding:7px 9px;max-width:calc(100% - 148px)}
+  .zone h1{font-size:16px}.stats{font-size:11px}.stats .pace{font-size:15px}
+  .job-panel{top:235px}
+}
+#slots,#garage{width:min(460px,94vw);background:#161e2c;color:#fff2d9;max-height:89dvh;overflow:auto;border:1px solid #826b56;padding:18px;border-radius:12px;margin:auto;font:14px system-ui}
+#slots::backdrop,#garage::backdrop{background:#070e19ab}
+#slots h2,#garage h2{font-size:20px;margin:0 0 12px}
+#slots section{border-top:1px solid #514c50;display:grid;grid-template-columns:1fr auto auto auto;gap:5px;align-items:center;padding:9px 0}
+#slots small{grid-column:1/-1;grid-row:2;color:#c6cddd}
+#slots button,#garage button,#saves{background:#273448;color:#ffd595;border:1px solid #72644f;border-radius:6px;padding:7px 11px;cursor:pointer;font:600 12px system-ui}
+#slots>button{float:right}
+#slots button:disabled,#garage button:disabled{opacity:.48}
+#garage button{display:block;width:100%;padding:12px;margin-top:9px}
+#garage p{color:#ffde9a;line-height:1.55}

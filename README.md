@@ -57,4 +57,15 @@ When heat is active, pink markers on the street map show the convoy between Inno
 
 A district at 100% turf control pays $25 at each city midnight. Check Level 32 for the daily rate and cumulative tribute. The two views share discoveries and tribute on the same browser origin.
 
-Run all checks after the usual development install with `node tests/operations.cjs`, `node tests/crowd.mjs`, `node tests/interiors.mjs` and `node tests/highlands.mjs`.
+Run all checks after the usual development install with `node tests/operations.cjs`, `node tests/crowd.mjs`, `node tests/interiors.mjs` `node tests/highlands.mjs` and `node tests/traffic.mjs`.
+
+
+## Traffic, tuning and saves
+
+Use **Places** to jump to a landmark or route there. The atlas and street view track nine places and 239 ground-floor lobbies. The gold garage markers lead to Tower Garage and Dev Garage.
+
+In 3D, press **E** or **F** within 3.5 m to take a vehicle or step off your current ride. Witnesses within 18 m can raise heat. Hold **Space** while steering a car to drift. A hard impact can stall your engine at 0% integrity. Use Places to reach a garage with the stalled ride, or dismount and find another.
+
+Drive into a bay or press **E** at the door. A $20 repair applies to the individual ride. A $25 respray removes one heat star on exit. Paint, engine tunes ($60 per level, up to three) and drift tires ($45) apply to the vehicle class.
+
+Open **Save / Load** in the atlas header or Level 32 dispatch to manage eight snapshots. Loading replaces the live world across tabs on the same origin. Snapshots preserve progression and vehicle condition. Street positions and traffic are regenerated. Browser storage for local files can vary between pages. For shared offline play, visit the hosted game online once and let the cache finish downloading before disconnecting.
